@@ -22,6 +22,7 @@ public class Main {
     static ArrayList<Integer> matches = new ArrayList<>();
     static ArrayList<Object> normalHighlights = new ArrayList<>();
     static ArrayList<File> recentFiles = new ArrayList<>();
+    static JLabel wordCount = new JLabel("Words: 0");
     static Object currentHighlight;
     static Highlighter.HighlightPainter normalPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.YELLOW);
     static Highlighter.HighlightPainter selectedPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.ORANGE);
@@ -156,7 +157,7 @@ public class Main {
         strike.addActionListener(e -> wrapSelection("~~", "~~"));
         link.addActionListener(e -> wrapSelection("[", "](url)"));
         table.addActionListener(e -> {
-            String template = " | Column 1 | Column 2 |\\n| --- | --- |\\n|   |    |";
+            String template = " | Column 1 | Column 2 |\n| --- | --- |\n|   |    |";
             text.replaceSelection(template);
         });
 
@@ -342,6 +343,7 @@ public class Main {
         statusPanel.add(characterCount, BorderLayout.CENTER);
         statusPanel.add(languageSelector, BorderLayout.EAST);
         statusRight.add(preview);
+        statusRight.add(wordCount);
         statusRight.add(languageSelector);
         statusPanel.add(statusRight, BorderLayout.EAST);
         frame.add(statusPanel, BorderLayout.SOUTH);
@@ -358,17 +360,20 @@ public class Main {
                 updateLines();
                 updateSearch();
                 characterCount.setText("    Character: " + text.getText().length());
+                updateWordCount();
             }
             public void removeUpdate(DocumentEvent e) {
                 updateLines();
                 updateSearch();
                 characterCount.setText("    Character: " + text.getText().length());
+                updateWordCount();
             }
 
             public void changedUpdate(DocumentEvent e) {
                 updateLines();
                 updateSearch();
                 characterCount.setText("    Chacarter: " + text.getText().length());
+                updateWordCount();
             }
 
             void updateLines() {
@@ -716,5 +721,12 @@ public class Main {
 
         text.setText(result.toString());
         updateSearch();
+    }
+
+    static void updateWordCount() {
+        String content = text.getText().trim();
+        
+        int count = content.isEmpty() ? 0 : content.split("\\s").length;
+        wordCount.setText("Words: " + count);
     }
 }
