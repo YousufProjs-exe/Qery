@@ -108,6 +108,7 @@ public class Main {
         text.getInputMap().put(KeyStroke.getKeyStroke("F5"), "insertDateTime");
         frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("F3"), "findNext");
         frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("shift F3"), "findPrevious");
+        text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control D"), "duplicateLine");
 
         // Listensers 
         text.addCaretListener(e -> {
@@ -160,6 +161,33 @@ public class Main {
             String template = " | Column 1 | Column 2 |\n| --- | --- |\n|   |    |";
             text.replaceSelection(template);
         });
+
+        text.getActionMap().put("duplicateLine", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                try {
+                    int caret = text.getCaretPosition();
+                    int line = text.getLineOfOffset(caret);
+                    int start = text.getLineStartOffset(line);
+                    int end = text.getLineEndOffset(line);
+                
+                    String content = text.getText();
+                    boolean hasNewline = end > start && content.charAt(end - 1) == '\n';
+                
+                    int contentEnd = hasNewline ? end - 1 : end;
+                    String lineText = text.getText(start, contentEnd - start);
+                    int caretOffset = caret - start;
+                
+                    String duplicate = hasNewline ? lineText + "\n" : "\n" + lineText;
+                    text.insert(duplicate, end);
+                
+                    int duplicateStart = hasNewline ? end : end + 1;
+                    text.setCaretPosition(duplicateStart + Math.min(caretOffset, lineText.length()));
+                } catch (BadLocationException ex) {
+                    JOptionPane.showMessageDialog(null, "Could not duplicate line.");
+                }
+            }
+        });
+
 
         increaseFont.addActionListener(e -> {
             if (fontSize[0] < 48) {
