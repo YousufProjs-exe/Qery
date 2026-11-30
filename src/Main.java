@@ -31,6 +31,7 @@ public class Main {
         // Menu and all
         JFrame frame = new JFrame("Qery");
         text.setSelectionColor(Color.ORANGE);
+        enableAutoClose();
         JMenuBar bar = new JMenuBar();
         JMenu file = new JMenu("File");
         JMenu recentMenu = new JMenu("Open Recent");
@@ -730,7 +731,6 @@ public class Main {
     
         int indentSize = language.equals("Markdown List") ? 2 : 4;
         String indent = " ".repeat(indentSize);
-    
         int selectionStart = text.getSelectionStart();
         int selectionEnd = text.getSelectionEnd();
     
@@ -738,14 +738,12 @@ public class Main {
             int startLine = text.getLineOfOffset(selectionStart);
             int endLine = text.getLineOfOffset(selectionEnd);
         
-            if (selectionEnd > selectionStart &&
-                selectionEnd == text.getLineStartOffset(endLine)) {
+            if (selectionEnd > selectionStart && selectionEnd == text.getLineStartOffset(endLine)) {
                 endLine--;
             }
         
             int start = text.getLineStartOffset(startLine);
             int end = text.getLineEndOffset(endLine);
-        
             String content = text.getText(start, end - start);
             String[] lineArray = content.split("\n", -1);
             StringBuilder result = new StringBuilder();
@@ -858,6 +856,49 @@ public class Main {
 
         text.replaceSelection(replaceField.getText());
         updateSearch();
+    }
+
+    static void enableAutoClose() {
+        text.addKeyListener(new java.awt.event.KeyAdapter() {
+            @Override
+            public void keyTyped(java.awt.event.KeyEvent e) {
+                char ch = e.getKeyChar();
+
+                String closing = switch (ch) {
+                    case '(' -> ")";
+                    case '[' -> "]";
+                    case '{' -> "}";
+                    case '"' -> "\"";
+                    case '\'' -> "'";
+                    default -> null;
+                };
+
+                if (closing != null) {
+                    e.consume();
+
+                    int start = text.getSelectionStart();
+                    int end = text.getSelectionEnd();
+                    String selected = text.getSelectedText();
+
+                    if (selected == null) {
+                        selected = "";
+                    }
+
+                    text.replaceSelection(ch + selected + closing);
+                    text.setCaretPosition(start + 1 + selected.length());
+                    return;
+                }
+
+                if (ch == ')' || ch == ']' || ch == '}' || ch == '"' || ch == '\'') {
+                    int caret = text.getCaretPosition();
+
+                    if (caret < text.getDocument().getLength() && text.getText().charAt(caret) == ch) {
+                        e.consume();
+                        text.setCaretPosition(caret + 1);
+                    }
+                }
+            }
+        });
     }
 
     static void replaceAll() {
