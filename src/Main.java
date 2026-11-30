@@ -106,9 +106,14 @@ public class Main {
         resetFont.setAccelerator(KeyStroke.getKeyStroke("ctrl 0"));
         exit.setAccelerator(KeyStroke.getKeyStroke("ctrl Q"));
         text.getInputMap().put(KeyStroke.getKeyStroke("F5"), "insertDateTime");
+        text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("shift ENTER"), "newLine");
+        text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("ENTER"), "autoIndent");
         frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("F3"), "findNext");
         frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("shift F3"), "findPrevious");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control D"), "duplicateLine");
+        text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("TAB"), "indent");
+        text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("shift TAB"), "outdent");
+
 
         // Listensers 
         text.addCaretListener(e -> {
@@ -150,6 +155,11 @@ public class Main {
                 text.replaceSelection(dateTime);
             }
         });
+        text.getActionMap().put("autoIndent", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                autoIndent(languageSelector);
+            }
+        });
         selectAll.addActionListener(e -> text.selectAll());
         heading.addActionListener(e -> insertLinePrefix("# "));
         list.addActionListener(e -> insertLinePrefix("- "));
@@ -185,6 +195,17 @@ public class Main {
                 } catch (BadLocationException ex) {
                     JOptionPane.showMessageDialog(null, "Could not duplicate line.");
                 }
+            }
+        });
+        text.getActionMap().put("indent", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                changeIndent(false, languageSelector);
+            }
+        });
+
+        text.getActionMap().put("outdent", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                changeIndent(true, languageSelector);
             }
         });
 
@@ -605,6 +626,49 @@ public class Main {
         return new File(file.getParentFile(), name + getExtension(language));
     }
 
+    static void autoIndent(JComboBox<String> languageSelector) {
+        String language = (String) languageSelector.getSelectedItem();
+
+        if (language == null || language.equals("Plain Text") || language.equals("Auto Detect")) {
+            text.replaceSelection("\n");
+            return;
+        }
+
+        try {
+            int caret = text.getCaretPosition();
+            int line = text.getLineOfOffset(caret);
+            int lineStart = text.getLineStartOffset(line);
+
+            String beforeCaret = text.getText(lineStart, caret - lineStart);
+            String indentation = "";
+
+            for (int i = 0; i < beforeCaret.length(); i++) {
+                char ch = beforeCaret.charAt(i);
+
+                if (ch == ' ' || ch == '\t') {
+                    indentation += ch;
+                } else {
+                    break;
+                }
+            }
+
+            String prefix = indentation;
+
+            if (language.equals("Markdown List")) {
+                String trimmed = beforeCaret.substring(indentation.length());
+
+                if (trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("+ ")) {
+                    prefix += trimmed.substring(0, 2);
+                }
+            }
+
+            text.replaceSelection("\n" + prefix);
+
+        } catch (BadLocationException ex) {
+            text.replaceSelection("\n");
+        }
+    }
+
     static void detectLanguage(File file, JComboBox<String> languageSelector) {
         String name = file.getName().toLowerCase();
         String language = "Plain Text";
@@ -656,6 +720,77 @@ public class Main {
         frame.setTitle((changed ? "* " : "") + name + " - Qery");
     }
 
+    static void changeIndent(boolean outdent, JComboBox<String> languageSelector) {
+        String language = (String) languageSelector.getSelectedItem();
+        
+        if (language == null || language.equals("Plain Text") || language.equals("Auto Detect")) {
+            if (!outdent) text.replaceSelection("\t");
+            return;
+        }
+    
+        int indentSize = language.equals("Markdown List") ? 2 : 4;
+        String indent = " ".repeat(indentSize);
+    
+        int selectionStart = text.getSelectionStart();
+        int selectionEnd = text.getSelectionEnd();
+    
+        try {
+            int startLine = text.getLineOfOffset(selectionStart);
+            int endLine = text.getLineOfOffset(selectionEnd);
+        
+            if (selectionEnd > selectionStart &&
+                selectionEnd == text.getLineStartOffset(endLine)) {
+                endLine--;
+            }
+        
+            int start = text.getLineStartOffset(startLine);
+            int end = text.getLineEndOffset(endLine);
+        
+            String content = text.getText(start, end - start);
+            String[] lineArray = content.split("\n", -1);
+            StringBuilder result = new StringBuilder();
+        
+            for (int i = 0; i < lineArray.length; i++) {
+                String line = lineArray[i];
+            
+                if (outdent) {
+                    if (line.startsWith("\t")) {
+                        line = line.substring(1);
+                    } else {
+                        int spaces = 0;
+                    
+                        while (spaces < indentSize && spaces < line.length()
+                                && line.charAt(spaces) == ' ') {
+                            spaces++;
+                        }
+                    
+                        line = line.substring(spaces);
+                    }
+                } else {
+                    line = indent + line;
+                }
+            
+                result.append(line);
+            
+                if (i < lineArray.length - 1) {
+                    result.append("\n");
+                }
+            }
+        
+            text.replaceRange(result.toString(), start, end);
+        
+            if (selectionStart == selectionEnd) {
+                text.setCaretPosition(start + result.length());
+            } else {
+                int newEnd = start + result.length();
+                text.select(start, newEnd);
+            }
+        
+        } catch (BadLocationException ex) {
+            JOptionPane.showMessageDialog(null, "Could not change indentation.");
+        }
+    }
+
     static void updateSearch() {
         Highlighter highlighter = text.getHighlighter();
         highlighter.removeAllHighlights();
@@ -703,9 +838,7 @@ public class Main {
         text.getHighlighter().removeHighlight(normalHighlights.get(index));
 
         try {
-            currentHighlight = text.getHighlighter().addHighlight(
-                start, end, selectedPainter
-            );
+            currentHighlight = text.getHighlighter().addHighlight(start, end, selectedPainter);
         } catch (BadLocationException e) {
             e.printStackTrace();
         }
