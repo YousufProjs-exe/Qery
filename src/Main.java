@@ -9,9 +9,246 @@ import java.io.*;
 import java.nio.file.*;
 import java.awt.event.ActionEvent;
 
+class QeryEditor extends JTextPane {
+    private boolean renderingMarkdown = false;
+    private final ArrayList<int[]> hiddenSyntax = new ArrayList<>();
+    private int visibleSyntax = -1;
+
+    public QeryEditor() {
+        addCaretListener(e -> {
+            int caret = e.getDot();
+            int nextVisible = -1;
+
+            for (int i = 0; i < hiddenSyntax.size(); i++) {
+                int[] range = hiddenSyntax.get(i);
+                if (caret >= range[0] && caret <= range[1]) {
+                    nextVisible = i;
+                    break;
+                }
+            }
+
+            if (nextVisible != visibleSyntax) {
+                visibleSyntax = nextVisible;
+                SwingUtilities.invokeLater(this::renderMarkdown);
+            }
+        });
+    }
+
+    public boolean isRenderingMarkdown() {
+        return renderingMarkdown;
+    }
+
+    public void renderMarkdown() {
+        if (renderingMarkdown) return;
+
+        StyledDocument document = getStyledDocument();
+        String content = getText();
+
+        if (content.isEmpty()) {
+            hiddenSyntax.clear();
+            visibleSyntax = -1;
+            return;
+        }
+
+        renderingMarkdown = true;
+
+        try {
+            int baseSize = Math.max(8, getFont().getSize());
+            SimpleAttributeSet base = new SimpleAttributeSet();
+            StyleConstants.setFontFamily(base, getFont().getFamily());
+            StyleConstants.setFontSize(base, baseSize);
+            StyleConstants.setForeground(base, getForeground());
+            StyleConstants.setBold(base, false);
+            StyleConstants.setItalic(base, false);
+            StyleConstants.setUnderline(base, false);
+            StyleConstants.setStrikeThrough(base, false);
+            document.setCharacterAttributes(0, document.getLength(), base, true);
+
+            hiddenSyntax.clear();
+
+            java.util.regex.Matcher headingMatcher =
+                    java.util.regex.Pattern.compile("(?m)^(#{1,6})[ \\t]+([^\\n]+)$").matcher(content);
+
+            while (headingMatcher.find()) {
+                int level = headingMatcher.group(1).length();
+                int markerStart = headingMatcher.start(1);
+                int markerEnd = headingMatcher.end(1);
+                int textStart = headingMatcher.start(2);
+                int textLength = headingMatcher.group(2).length();
+
+                SimpleAttributeSet headingStyle = new SimpleAttributeSet();
+                StyleConstants.setBold(headingStyle, true);
+                StyleConstants.setFontSize(headingStyle, Math.max(baseSize, baseSize + (7 - level) * 2));
+                document.setCharacterAttributes(textStart, textLength, headingStyle, false);
+                hideSyntax(markerStart, markerEnd);
+            }
+
+            java.util.regex.Matcher boldMatcher =
+                    java.util.regex.Pattern.compile("(?<!\\*)\\*\\*(.+?)\\*\\*(?!\\*)").matcher(content);
+
+            while (boldMatcher.find()) {
+                SimpleAttributeSet style = new SimpleAttributeSet();
+                StyleConstants.setBold(style, true);
+                document.setCharacterAttributes(
+                        boldMatcher.start(1), boldMatcher.group(1).length(), style, false);
+                hideSyntax(boldMatcher.start(), boldMatcher.start(1));
+                hideSyntax(boldMatcher.end(1), boldMatcher.end());
+            }
+
+            java.util.regex.Matcher strikeMatcher =
+                    java.util.regex.Pattern.compile("~~(.+?)~~").matcher(content);
+
+            while (strikeMatcher.find()) {
+                SimpleAttributeSet style = new SimpleAttributeSet();
+                StyleConstants.setStrikeThrough(style, true);
+                document.setCharacterAttributes(
+                        strikeMatcher.start(1), strikeMatcher.group(1).length(), style, false);
+                hideSyntax(strikeMatcher.start(), strikeMatcher.start(1));
+                hideSyntax(strikeMatcher.end(1), strikeMatcher.end());
+            }
+
+            java.util.regex.Matcher italicMatcher =
+                    java.util.regex.Pattern.compile("(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)").matcher(content);
+
+            while (italicMatcher.find()) {
+                SimpleAttributeSet style = new SimpleAttributeSet();
+                StyleConstants.setItalic(style, true);
+                document.setCharacterAttributes(
+                        italicMatcher.start(1), italicMatcher.group(1).length(), style, false);
+                hideSyntax(italicMatcher.start(), italicMatcher.start(1));
+                hideSyntax(italicMatcher.end(1), italicMatcher.end());
+            }
+
+            java.util.regex.Matcher linkMatcher =
+                    java.util.regex.Pattern.compile("\\[([^\\]\\n]+)\\]\\(([^)\\n]+)\\)").matcher(content);
+
+            while (linkMatcher.find()) {
+                SimpleAttributeSet style = new SimpleAttributeSet();
+                StyleConstants.setForeground(style, new Color(35, 105, 190));
+                StyleConstants.setUnderline(style, true);
+                document.setCharacterAttributes(
+                        linkMatcher.start(1), linkMatcher.group(1).length(), style, false);
+                hideSyntax(linkMatcher.start(), linkMatcher.start(1));
+                hideSyntax(linkMatcher.end(1), linkMatcher.end());
+            }
+
+            visibleSyntax = -1;
+            int caretPosition = getCaretPosition();
+            for (int i = 0; i < hiddenSyntax.size(); i++) {
+                int[] range = hiddenSyntax.get(i);
+                if (caretPosition >= range[0] && caretPosition <= range[1]) {
+                    visibleSyntax = i;
+                    break;
+                }
+            }
+
+            Color background = getBackground();
+            for (int i = 0; i < hiddenSyntax.size(); i++) {
+                if (i == visibleSyntax) continue;
+
+                int[] range = hiddenSyntax.get(i);
+                SimpleAttributeSet hidden = new SimpleAttributeSet();
+                StyleConstants.setForeground(hidden, background);
+                StyleConstants.setFontSize(hidden, 1);
+                document.setCharacterAttributes(range[0], range[1] - range[0], hidden, false);
+            }
+        } catch (Exception ex) {
+            // Keep editing available if a formatting pass fails.
+        } finally {
+            renderingMarkdown = false;
+        }
+    }
+
+    private void hideSyntax(int start, int end) {
+        if (end > start) hiddenSyntax.add(new int[] {start, end});
+    }
+
+    public int getLineCount() {
+        String content = getText();
+        int count = 1;
+
+        for (int i = 0; i < content.length(); i++) {
+            if (content.charAt(i) == '\n') count++;
+        }
+
+        return count;
+    }
+
+    public int getLineOfOffset(int offset) throws BadLocationException {
+        if (offset < 0 || offset > getDocument().getLength()) {
+            throw new BadLocationException("Invalid offset", offset);
+        }
+
+        String content = getText(0, offset);
+        int line = 0;
+
+        for (int i = 0; i < content.length(); i++) {
+            if (content.charAt(i) == '\n') line++;
+        }
+
+        return line;
+    }
+
+    public int getLineStartOffset(int line) throws BadLocationException {
+        if (line < 0) throw new BadLocationException("Invalid line", line);
+
+        String content = getText();
+
+        if (line == 0) return 0;
+
+        int currentLine = 0;
+
+        for (int i = 0; i < content.length(); i++) {
+            if (content.charAt(i) == '\n') {
+                currentLine++;
+
+                if (currentLine == line) return i + 1;
+            }
+        }
+
+        throw new BadLocationException("Invalid line", line);
+    }
+
+    public int getLineEndOffset(int line) throws BadLocationException {
+        int start = getLineStartOffset(line);
+        String content = getText();
+
+        for (int i = start; i < content.length(); i++) {
+            if (content.charAt(i) == '\n') return i + 1;
+        }
+
+        return content.length();
+    }
+
+    public void replaceRange(String replacement, int start, int end) {
+        try {
+            Document document = getDocument();
+            document.remove(start, end - start);
+            document.insertString(start, replacement, null);
+        } catch (BadLocationException e) {
+            throw new IllegalArgumentException(e);
+        }
+    }
+
+    public void insert(String value, int position) {
+        try {
+            getDocument().insertString(position, value, null);
+        } catch (BadLocationException e) {
+            throw new IllegalArgumentException(e);
+        }
+    }
+
+    public void setLineWrap(boolean wrap) {
+        // JTextPane handles wrapping automatically.
+    }
+
+    public void setWrapStyleWord(boolean wrap) {
+        // JTextPane handles word wrapping automatically.
+    }
+}
 public class Main {
     static File currentFile;
-    static JTextArea text = new JTextArea();
+    static QeryEditor text = new QeryEditor();
     static JTextArea lines = new JTextArea("1");
     static int defaultFontSize = text.getFont().getSize();
     static boolean changed = false;
@@ -62,9 +299,9 @@ public class Main {
         JPanel markdownToolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         JButton heading = new JButton("H1");
         JButton list = new JButton("List");
-        JButton bold = new JButton("\uD835\uDC01");  
+        JButton bold = new JButton("\uD835\uDC01");
         JButton italic = new JButton("\uD835\uDC3C");
-        JButton strike = new JButton("S\u0336"); 
+        JButton strike = new JButton("S\u0336");
         JButton link = new JButton("\uD83D\uDD17");
         JButton table = new JButton("Table");
 
@@ -88,7 +325,7 @@ public class Main {
         JButton closeSearch = new JButton("X");
         JCheckBoxMenuItem wordWrap = new JCheckBoxMenuItem("Word Wrap");
 
-        // Shortcuts 
+        // Shortcuts
         find.setAccelerator(KeyStroke.getKeyStroke("ctrl F"));
         replace.setAccelerator(KeyStroke.getKeyStroke("ctrl H"));
         newFile.setAccelerator(KeyStroke.getKeyStroke("ctrl N"));
@@ -116,28 +353,31 @@ public class Main {
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("shift TAB"), "outdent");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control SLASH"), "toggleComment");
 
-        // Listensers 
+        // Listensers
         text.addCaretListener(e -> {
             try {
                 int line = text.getLineOfOffset(e.getDot());
                 int column = e.getDot() - text.getLineStartOffset(line);
-            
+
                 status.setText("Ln " + (line + 1) + ", Col " + (column + 1));
             } catch (BadLocationException ex) {
                 status.setText("Ln 1, Col 1");
             }
         });
-        text.getDocument().addUndoableEditListener(e -> undoManager.addEdit(e.getEdit()));
+        text.getDocument().addUndoableEditListener(e -> { if (!text.isRenderingMarkdown()) undoManager.addEdit(e.getEdit()); });
         text.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) {
                 changed = true;
                 updateTitle(frame);
+                SwingUtilities.invokeLater(text::renderMarkdown);
             }
             public void removeUpdate(DocumentEvent e) {
                 changed = true;
                 updateTitle(frame);
+                SwingUtilities.invokeLater(text::renderMarkdown);
             }
             public void changedUpdate(DocumentEvent e) {
+                if (text.isRenderingMarkdown()) return;
                 changed = true;
                 updateTitle(frame);
             }
@@ -162,16 +402,15 @@ public class Main {
             }
         });
         selectAll.addActionListener(e -> text.selectAll());
+
         heading.addActionListener(e -> insertLinePrefix("# "));
         list.addActionListener(e -> insertLinePrefix("- "));
         bold.addActionListener(e -> wrapSelection("**", "**"));
         italic.addActionListener(e -> wrapSelection("*", "*"));
         strike.addActionListener(e -> wrapSelection("~~", "~~"));
-        link.addActionListener(e -> wrapSelection("[", "](url)"));
-        table.addActionListener(e -> {
-            String template = " | Column 1 | Column 2 |\n| --- | --- |\n|   |    |";
-            text.replaceSelection(template);
-        });
+        link.addActionListener(e -> insertLink());
+        table.addActionListener(e -> insertTable());
+
         text.getActionMap().put("toggleComment", new AbstractAction() {
             public void actionPerformed(ActionEvent e) {
                 toggleComment(languageSelector);
@@ -183,7 +422,7 @@ public class Main {
                     int caret = text.getCaretPosition();
                     int line = text.getLineOfOffset(caret);
                     int start = text.getLineStartOffset(line);
-                    int end = text.getLineEndOffset(line);                
+                    int end = text.getLineEndOffset(line);
                     String content = text.getText();
                     boolean hasNewline = end > start && content.charAt(end - 1) == '\n';
                     int contentEnd = hasNewline ? end - 1 : end;
@@ -247,12 +486,12 @@ public class Main {
                 try {
                     File selectedFile = chooser.getSelectedFile();
                     String content = Files.readString(selectedFile.toPath());
-                
+
                     currentFile = selectedFile;
                     text.setText(content);
                     detectLanguage(currentFile, languageSelector);
                     addRecentFile(recentMenu, currentFile, frame, languageSelector);
-                
+
                     changed = false;
                     undoManager.discardAllEdits();
                     updateTitle(frame);
@@ -306,7 +545,7 @@ public class Main {
                     JOptionPane.showMessageDialog(frame, "Line number out of range");
                     return;
                 }
-            
+
                 int position = text.getLineStartOffset(line - 1);
                 text.setCaretPosition(position);
                 text.requestFocus();
@@ -337,17 +576,17 @@ public class Main {
             if (currentFile == null || changed) return;
             if (!currentFile.getName().toLowerCase().endsWith(".html") && !currentFile.getName().toLowerCase().endsWith(".html")) {
                 JOptionPane.showMessageDialog(frame, "Bruh Save the file as HTML first.");
-                return ;
+                return;
             }
-            
-            try{
+
+            try {
                 Desktop.getDesktop().browse(currentFile.toURI());
             } catch(Exception ex) {
                 JOptionPane.showMessageDialog(frame, "Couldnt open the Browser!");
             }
         });
 
-        // Ribbon bar || Title Bar idk 
+        // Ribbon bar || Title Bar idk
         file.add(newFile);
         file.add(openFile);
         file.add(saveFile);
@@ -379,11 +618,11 @@ public class Main {
         bar.add(edit);
         bar.add(view);
 
-        markdownToolbar.add(heading);        
+        markdownToolbar.add(heading);
         markdownToolbar.add(list);
-        markdownToolbar.add(bold);        
+        markdownToolbar.add(bold);
         markdownToolbar.add(italic);
-        markdownToolbar.add(strike);        
+        markdownToolbar.add(strike);
         markdownToolbar.add(link);
         markdownToolbar.add(table);
 
@@ -419,9 +658,10 @@ public class Main {
             }
 
             public void changedUpdate(DocumentEvent e) {
+                if (text.isRenderingMarkdown()) return;
                 updateLines();
                 updateSearch();
-                characterCount.setText("    Chacarter: " + text.getText().length());
+                characterCount.setText("    Character: " + text.getText().length());
                 updateWordCount();
             }
 
@@ -566,34 +806,120 @@ public class Main {
         }
     }
 
-    static void wrapSelection(String before, String after){
+    static void wrapSelection(String before, String after) {
         int start = text.getSelectionStart();
         int end = text.getSelectionEnd();
-        String selected = text.getSelectedText();
+        String selected = text.getText().substring(start, end);
 
-        if(selected == null ){
-            text.replaceSelection(before + after);
+        if (start == end) {
+            text.replaceRange(before + after, start, end);
             text.setCaretPosition(start + before.length());
-        }
-        else {
-            text.replaceRange(before + selected + after, start, end);
-            text.select( start + before.length(), end + before.length());
+        } else if (selected.startsWith(before) && selected.endsWith(after)
+                && selected.length() >= before.length() + after.length()) {
+            String unwrapped = selected.substring(before.length(), selected.length() - after.length());
+            text.replaceRange(unwrapped, start, end);
+            text.select(start, start + unwrapped.length());
+        } else {
+            String formatted = before + selected + after;
+            text.replaceRange(formatted, start, end);
+            text.select(start + before.length(), start + before.length() + selected.length());
         }
 
-        text.requestFocus();
+        text.requestFocusInWindow();
+    }
+
+    static void insertLink() {
+        int start = text.getSelectionStart();
+        int end = text.getSelectionEnd();
+        String selected = text.getText().substring(start, end);
+
+        if (start == end) {
+            text.replaceRange("[](url)", start, end);
+            text.setCaretPosition(start + 1);
+        } else {
+            String linkText = "[" + selected + "](url)";
+            text.replaceRange(linkText, start, end);
+            text.setCaretPosition(start + linkText.length() - 4);
+            text.moveCaretPosition(start + 1 + selected.length());
+        }
+
+        text.requestFocusInWindow();
+    }
+
+    static void insertTable() {
+        String template = "| Column 1 | Column 2 |\n| --- | --- |\n| Value 1 | Value 2 |";
+        int start = text.getSelectionStart();
+        int end = text.getSelectionEnd();
+
+        text.replaceRange(template, start, end);
+        text.setCaretPosition(start + template.indexOf("Value 1"));
+        text.requestFocusInWindow();
     }
 
     static void insertLinePrefix(String prefix) {
-        int caret = text.getCaretPosition();
+        int selectionStart = text.getSelectionStart();
+        int selectionEnd = text.getSelectionEnd();
+
         try {
-            int lineStart = text.getLineStartOffset(text.getLineOfOffset(caret));
-            text.insert(prefix, lineStart);
-            text.setCaretPosition(caret + prefix.length());
-        } catch(BadLocationException ex) {
+            int startLine = text.getLineOfOffset(selectionStart);
+            int endLine = text.getLineOfOffset(selectionEnd);
+
+            if (selectionEnd > selectionStart
+                    && selectionEnd == text.getLineStartOffset(endLine)) {
+                endLine--;
+            }
+
+            int start = text.getLineStartOffset(startLine);
+            int end = text.getLineEndOffset(endLine);
+            String selected = text.getText(start, end - start);
+            String[] lineArray = selected.split("\n", -1);
+
+            boolean removePrefix = true;
+
+            for (String line : lineArray) {
+                if (!line.isBlank() && !line.stripLeading().startsWith(prefix)) {
+                    removePrefix = false;
+                    break;
+                }
+            }
+
+            StringBuilder result = new StringBuilder();
+
+            for (int i = 0; i < lineArray.length; i++) {
+                String line = lineArray[i];
+
+                if (!line.isBlank()) {
+                    if (removePrefix) {
+                        int indent = line.length() - line.stripLeading().length();
+                        line = line.substring(0, indent)
+                                + line.substring(indent + prefix.length());
+                    } else {
+                        int indent = line.length() - line.stripLeading().length();
+                        line = line.substring(0, indent) + prefix + line.substring(indent);
+                    }
+                }
+
+                result.append(line);
+
+                if (i < lineArray.length - 1) {
+                    result.append("\n");
+                }
+            }
+
+            String formatted = result.toString();
+            text.replaceRange(formatted, start, end);
+
+            if (selectionStart == selectionEnd) {
+                text.setCaretPosition(Math.min(start + formatted.length(), text.getDocument().getLength()));
+            } else {
+                text.select(start, start + formatted.length());
+            }
+
+        } catch (BadLocationException ex) {
             JOptionPane.showMessageDialog(null, "Couldnt Format fahh");
         }
 
-        text.requestFocus();
+        text.requestFocusInWindow();
     }
 
     static String getExtension(String language) {
@@ -675,14 +1001,14 @@ public class Main {
 
         if (name.endsWith(".java")) language = "JAVA";
         else if (name.endsWith(".c")) language = "C";
-        else if (name.endsWith("RUST")) language = "RUST";
+        else if (name.endsWith(".rs")) language = "RUST";
         else if (name.endsWith(".cpp") || name.endsWith(".cc") || name.endsWith(".cxx")) language = "C++";
         else if (name.endsWith(".html") || name.endsWith(".htm")) language = "HTML";
         else if (name.endsWith(".css")) language = "CSS";
         else if (name.endsWith(".js")) language = "JavaScript";
         else if (name.endsWith(".py")) language = "Python";
 
-        if ("Auto Detect".equals(languageSelector.getSelectedItem()))  return;
+        if ("Auto Detect".equals(languageSelector.getSelectedItem())) return;
         languageSelector.setSelectedItem(language);
     }
 
@@ -722,67 +1048,67 @@ public class Main {
 
     static void changeIndent(boolean outdent, JComboBox<String> languageSelector) {
         String language = (String) languageSelector.getSelectedItem();
-        
+
         if (language == null || language.equals("Plain Text") || language.equals("Auto Detect")) {
             if (!outdent) text.replaceSelection("\t");
             return;
         }
-    
+
         int indentSize = language.equals("Markdown List") ? 2 : 4;
         String indent = " ".repeat(indentSize);
         int selectionStart = text.getSelectionStart();
         int selectionEnd = text.getSelectionEnd();
-    
+
         try {
             int startLine = text.getLineOfOffset(selectionStart);
             int endLine = text.getLineOfOffset(selectionEnd);
-        
+
             if (selectionEnd > selectionStart && selectionEnd == text.getLineStartOffset(endLine)) {
                 endLine--;
             }
-        
+
             int start = text.getLineStartOffset(startLine);
             int end = text.getLineEndOffset(endLine);
             String content = text.getText(start, end - start);
             String[] lineArray = content.split("\n", -1);
             StringBuilder result = new StringBuilder();
-        
+
             for (int i = 0; i < lineArray.length; i++) {
                 String line = lineArray[i];
-            
+
                 if (outdent) {
                     if (line.startsWith("\t")) {
                         line = line.substring(1);
                     } else {
                         int spaces = 0;
-                    
+
                         while (spaces < indentSize && spaces < line.length()
                                 && line.charAt(spaces) == ' ') {
                             spaces++;
                         }
-                    
+
                         line = line.substring(spaces);
                     }
                 } else {
                     line = indent + line;
                 }
-            
+
                 result.append(line);
-            
+
                 if (i < lineArray.length - 1) {
                     result.append("\n");
                 }
             }
-        
+
             text.replaceRange(result.toString(), start, end);
-        
+
             if (selectionStart == selectionEnd) {
                 text.setCaretPosition(start + result.length());
             } else {
                 int newEnd = start + result.length();
                 text.select(start, newEnd);
             }
-        
+
         } catch (BadLocationException ex) {
             JOptionPane.showMessageDialog(null, "Could not change indentation.");
         }
@@ -829,7 +1155,8 @@ public class Main {
 
         if ("JAVA".equals(language) || "C".equals(language)
              || "C++".equals(language) || "JavaScript".equals(language)
-             || "CSS".equals(language) || "RUST".equals(language)) {
+             || "CSS".equals(language) || "RUST".equals(language)
+             || "C#".equals(language)) {
             comment = "//";
         } else if ("Python".equals(language)) {
             comment = "#";
@@ -1002,7 +1329,7 @@ public class Main {
         int i = 0;
 
         while (i < content.length()) {
-            if (i <= content.length() - word.length()  
+            if (i <= content.length() - word.length()
                     && content.regionMatches(true, i, word, 0, word.length())) {
                 result.append(replacement);
                 i += word.length();
@@ -1018,7 +1345,7 @@ public class Main {
 
     static void updateWordCount() {
         String content = text.getText().trim();
-        
+
         int count = content.isEmpty() ? 0 : content.split("\\s").length;
         wordCount.setText("Words: " + count);
     }
