@@ -66,8 +66,7 @@ class QeryEditor extends JTextPane {
 
             hiddenSyntax.clear();
 
-            java.util.regex.Matcher headingMatcher =
-                    java.util.regex.Pattern.compile("(?m)^(#{1,6})[ \\t]+([^\\n]+)$").matcher(content);
+            java.util.regex.Matcher headingMatcher = java.util.regex.Pattern.compile("(?m)^(#{1,6})[ \\t]+([^\\n]+)$").matcher(content);
 
             while (headingMatcher.find()) {
                 int level = headingMatcher.group(1).length();
@@ -83,51 +82,43 @@ class QeryEditor extends JTextPane {
                 hideSyntax(markerStart, markerEnd);
             }
 
-            java.util.regex.Matcher boldMatcher =
-                    java.util.regex.Pattern.compile("(?<!\\*)\\*\\*(.+?)\\*\\*(?!\\*)").matcher(content);
+            java.util.regex.Matcher boldMatcher = java.util.regex.Pattern.compile("(?<!\\*)\\*\\*(.+?)\\*\\*(?!\\*)").matcher(content);
 
             while (boldMatcher.find()) {
                 SimpleAttributeSet style = new SimpleAttributeSet();
                 StyleConstants.setBold(style, true);
-                document.setCharacterAttributes(
-                        boldMatcher.start(1), boldMatcher.group(1).length(), style, false);
+                document.setCharacterAttributes(boldMatcher.start(1), boldMatcher.group(1).length(), style, false);
                 hideSyntax(boldMatcher.start(), boldMatcher.start(1));
                 hideSyntax(boldMatcher.end(1), boldMatcher.end());
             }
 
-            java.util.regex.Matcher strikeMatcher =
-                    java.util.regex.Pattern.compile("~~(.+?)~~").matcher(content);
+            java.util.regex.Matcher strikeMatcher = java.util.regex.Pattern.compile("~~(.+?)~~").matcher(content);
 
             while (strikeMatcher.find()) {
                 SimpleAttributeSet style = new SimpleAttributeSet();
                 StyleConstants.setStrikeThrough(style, true);
-                document.setCharacterAttributes(
-                        strikeMatcher.start(1), strikeMatcher.group(1).length(), style, false);
+                document.setCharacterAttributes(strikeMatcher.start(1), strikeMatcher.group(1).length(), style, false);
                 hideSyntax(strikeMatcher.start(), strikeMatcher.start(1));
                 hideSyntax(strikeMatcher.end(1), strikeMatcher.end());
             }
 
-            java.util.regex.Matcher italicMatcher =
-                    java.util.regex.Pattern.compile("(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)").matcher(content);
+            java.util.regex.Matcher italicMatcher = java.util.regex.Pattern.compile("(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)").matcher(content);
 
             while (italicMatcher.find()) {
                 SimpleAttributeSet style = new SimpleAttributeSet();
                 StyleConstants.setItalic(style, true);
-                document.setCharacterAttributes(
-                        italicMatcher.start(1), italicMatcher.group(1).length(), style, false);
+                document.setCharacterAttributes(italicMatcher.start(1), italicMatcher.group(1).length(), style, false);
                 hideSyntax(italicMatcher.start(), italicMatcher.start(1));
                 hideSyntax(italicMatcher.end(1), italicMatcher.end());
             }
 
-            java.util.regex.Matcher linkMatcher =
-                    java.util.regex.Pattern.compile("\\[([^\\]\\n]+)\\]\\(([^)\\n]+)\\)").matcher(content);
+            java.util.regex.Matcher linkMatcher = java.util.regex.Pattern.compile("\\[([^\\]\\n]+)\\]\\(([^)\\n]+)\\)").matcher(content);
 
             while (linkMatcher.find()) {
                 SimpleAttributeSet style = new SimpleAttributeSet();
                 StyleConstants.setForeground(style, new Color(35, 105, 190));
                 StyleConstants.setUnderline(style, true);
-                document.setCharacterAttributes(
-                        linkMatcher.start(1), linkMatcher.group(1).length(), style, false);
+                document.setCharacterAttributes(linkMatcher.start(1), linkMatcher.group(1).length(), style, false);
                 hideSyntax(linkMatcher.start(), linkMatcher.start(1));
                 hideSyntax(linkMatcher.end(1), linkMatcher.end());
             }
@@ -153,7 +144,6 @@ class QeryEditor extends JTextPane {
                 document.setCharacterAttributes(range[0], range[1] - range[0], hidden, false);
             }
         } catch (Exception ex) {
-            // Keep editing available if a formatting pass fails.
         } finally {
             renderingMarkdown = false;
         }
@@ -239,11 +229,9 @@ class QeryEditor extends JTextPane {
     }
 
     public void setLineWrap(boolean wrap) {
-        // JTextPane handles wrapping automatically.
     }
 
     public void setWrapStyleWord(boolean wrap) {
-        // JTextPane handles word wrapping automatically.
     }
 }
 public class Main {
