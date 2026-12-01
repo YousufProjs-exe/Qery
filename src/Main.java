@@ -10,63 +10,68 @@ import java.nio.file.*;
 import java.awt.event.ActionEvent;
 
 class QeryEditor extends JTextPane {
-    private boolean renderingMarkdown = false;
-    private final ArrayList<int[]> hiddenSyntax = new ArrayList<>();
-    private int visibleSyntax = -1;
+    private boolean formattingMarkdown = false;
+    private final ArrayList<int[]> markdownMarkers = new ArrayList<>();
+    private int shownMarker = -1;
 
     public QeryEditor() {
         addCaretListener(e -> {
-            int caret = e.getDot();
-            int nextVisible = -1;
+            if (formattingMarkdown) return;
 
-            for (int i = 0; i < hiddenSyntax.size(); i++) {
-                int[] range = hiddenSyntax.get(i);
-                if (caret >= range[0] && caret <= range[1]) {
-                    nextVisible = i;
+            int caret = e.getDot();
+            int markerToShow = -1;
+
+            for (int i = 0; i < markdownMarkers.size(); i++) {
+                int[] marker = markdownMarkers.get(i);
+
+                if ((caret >= marker[0] && caret <= marker[1])
+                        || (caret >= marker[2] && caret <= marker[3])) {
+                    markerToShow = i;
                     break;
                 }
             }
 
-            if (nextVisible != visibleSyntax) {
-                visibleSyntax = nextVisible;
-                SwingUtilities.invokeLater(this::renderMarkdown);
+            if (markerToShow != shownMarker) {
+                shownMarker = markerToShow;
+                SwingUtilities.invokeLater(this::updateMarkdownStyle);
             }
         });
     }
 
-    public boolean isRenderingMarkdown() {
-        return renderingMarkdown;
+    public boolean isFormattingMarkdown() {
+        return formattingMarkdown;
     }
 
-    public void renderMarkdown() {
-        if (renderingMarkdown) return;
+    public void updateMarkdownStyle() {
+        if (formattingMarkdown) return;
 
         StyledDocument document = getStyledDocument();
         String content = getText();
 
-        if (content.isEmpty()) {
-            hiddenSyntax.clear();
-            visibleSyntax = -1;
-            return;
-        }
-
-        renderingMarkdown = true;
+        formattingMarkdown = true;
 
         try {
-            int baseSize = Math.max(8, getFont().getSize());
+            markdownMarkers.clear();
+
             SimpleAttributeSet base = new SimpleAttributeSet();
             StyleConstants.setFontFamily(base, getFont().getFamily());
-            StyleConstants.setFontSize(base, baseSize);
+            StyleConstants.setFontSize(base, getFont().getSize());
             StyleConstants.setForeground(base, getForeground());
             StyleConstants.setBold(base, false);
             StyleConstants.setItalic(base, false);
             StyleConstants.setUnderline(base, false);
             StyleConstants.setStrikeThrough(base, false);
+
             document.setCharacterAttributes(0, document.getLength(), base, true);
 
-            hiddenSyntax.clear();
+            if (content.isEmpty()) {
+                shownMarker = -1;
+                return;
+            }
 
-            java.util.regex.Matcher headingMatcher = java.util.regex.Pattern.compile("(?m)^(#{1,6})[ \\t]+([^\\n]+)$").matcher(content);
+            java.util.regex.Matcher headingMatcher =
+                    java.util.regex.Pattern.compile("(?m)^(#{1,6})[ \\t]+([^\\n]+)$")
+                            .matcher(content);
 
             while (headingMatcher.find()) {
                 int level = headingMatcher.group(1).length();
@@ -75,82 +80,122 @@ class QeryEditor extends JTextPane {
                 int textStart = headingMatcher.start(2);
                 int textLength = headingMatcher.group(2).length();
 
-                SimpleAttributeSet headingStyle = new SimpleAttributeSet();
-                StyleConstants.setBold(headingStyle, true);
-                StyleConstants.setFontSize(headingStyle, Math.max(baseSize, baseSize + (7 - level) * 2));
-                document.setCharacterAttributes(textStart, textLength, headingStyle, false);
-                hideSyntax(markerStart, markerEnd);
+                SimpleAttributeSet style = new SimpleAttributeSet();
+                StyleConstants.setBold(style, true);
+                StyleConstants.setFontSize(style,
+                        Math.max(getFont().getSize(), getFont().getSize() + (7 - level) * 2));
+
+                document.setCharacterAttributes(textStart, textLength, style, false);
+                hideMarkdownMarker(markerStart, markerEnd, markerEnd, markerEnd);
             }
 
-            java.util.regex.Matcher boldMatcher = java.util.regex.Pattern.compile("(?<!\\*)\\*\\*(.+?)\\*\\*(?!\\*)").matcher(content);
+            java.util.regex.Matcher boldMatcher =
+                    java.util.regex.Pattern.compile("(?<!\\*)\\*\\*(.+?)\\*\\*(?!\\*)")
+                            .matcher(content);
 
             while (boldMatcher.find()) {
                 SimpleAttributeSet style = new SimpleAttributeSet();
                 StyleConstants.setBold(style, true);
-                document.setCharacterAttributes(boldMatcher.start(1), boldMatcher.group(1).length(), style, false);
-                hideSyntax(boldMatcher.start(), boldMatcher.start(1));
-                hideSyntax(boldMatcher.end(1), boldMatcher.end());
+
+                document.setCharacterAttributes(
+                        boldMatcher.start(1), boldMatcher.group(1).length(), style, false);
+
+                hideMarkdownMarker(
+                        boldMatcher.start(), boldMatcher.start(1),
+                        boldMatcher.end(1), boldMatcher.end());
             }
 
-            java.util.regex.Matcher strikeMatcher = java.util.regex.Pattern.compile("~~(.+?)~~").matcher(content);
-
-            while (strikeMatcher.find()) {
-                SimpleAttributeSet style = new SimpleAttributeSet();
-                StyleConstants.setStrikeThrough(style, true);
-                document.setCharacterAttributes(strikeMatcher.start(1), strikeMatcher.group(1).length(), style, false);
-                hideSyntax(strikeMatcher.start(), strikeMatcher.start(1));
-                hideSyntax(strikeMatcher.end(1), strikeMatcher.end());
-            }
-
-            java.util.regex.Matcher italicMatcher = java.util.regex.Pattern.compile("(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)").matcher(content);
+            java.util.regex.Matcher italicMatcher =
+                    java.util.regex.Pattern.compile("(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)")
+                            .matcher(content);
 
             while (italicMatcher.find()) {
                 SimpleAttributeSet style = new SimpleAttributeSet();
                 StyleConstants.setItalic(style, true);
-                document.setCharacterAttributes(italicMatcher.start(1), italicMatcher.group(1).length(), style, false);
-                hideSyntax(italicMatcher.start(), italicMatcher.start(1));
-                hideSyntax(italicMatcher.end(1), italicMatcher.end());
+
+                document.setCharacterAttributes(
+                        italicMatcher.start(1), italicMatcher.group(1).length(), style, false);
+
+                hideMarkdownMarker(
+                        italicMatcher.start(), italicMatcher.start(1),
+                        italicMatcher.end(1), italicMatcher.end());
             }
 
-            java.util.regex.Matcher linkMatcher = java.util.regex.Pattern.compile("\\[([^\\]\\n]+)\\]\\(([^)\\n]+)\\)").matcher(content);
+            java.util.regex.Matcher strikeMatcher =
+                    java.util.regex.Pattern.compile("~~(.+?)~~").matcher(content);
+
+            while (strikeMatcher.find()) {
+                SimpleAttributeSet style = new SimpleAttributeSet();
+                StyleConstants.setStrikeThrough(style, true);
+
+                document.setCharacterAttributes(
+                        strikeMatcher.start(1), strikeMatcher.group(1).length(), style, false);
+
+                hideMarkdownMarker(
+                        strikeMatcher.start(), strikeMatcher.start(1),
+                        strikeMatcher.end(1), strikeMatcher.end());
+            }
+
+            java.util.regex.Matcher linkMatcher =
+                    java.util.regex.Pattern.compile("\\[([^\\]\\n]+)\\]\\(([^)\\n]+)\\)")
+                            .matcher(content);
 
             while (linkMatcher.find()) {
                 SimpleAttributeSet style = new SimpleAttributeSet();
                 StyleConstants.setForeground(style, new Color(35, 105, 190));
                 StyleConstants.setUnderline(style, true);
-                document.setCharacterAttributes(linkMatcher.start(1), linkMatcher.group(1).length(), style, false);
-                hideSyntax(linkMatcher.start(), linkMatcher.start(1));
-                hideSyntax(linkMatcher.end(1), linkMatcher.end());
+
+                document.setCharacterAttributes(
+                        linkMatcher.start(1), linkMatcher.group(1).length(), style, false);
+
+                hideMarkdownMarker(
+                        linkMatcher.start(), linkMatcher.start(1),
+                        linkMatcher.end(1), linkMatcher.end());
             }
 
-            visibleSyntax = -1;
             int caretPosition = getCaretPosition();
-            for (int i = 0; i < hiddenSyntax.size(); i++) {
-                int[] range = hiddenSyntax.get(i);
-                if (caretPosition >= range[0] && caretPosition <= range[1]) {
-                    visibleSyntax = i;
+            shownMarker = -1;
+
+            for (int i = 0; i < markdownMarkers.size(); i++) {
+                int[] marker = markdownMarkers.get(i);
+
+                if ((caretPosition >= marker[0] && caretPosition <= marker[1])
+                        || (caretPosition >= marker[2] && caretPosition <= marker[3])) {
+                    shownMarker = i;
                     break;
                 }
             }
 
             Color background = getBackground();
-            for (int i = 0; i < hiddenSyntax.size(); i++) {
-                if (i == visibleSyntax) continue;
 
-                int[] range = hiddenSyntax.get(i);
+            for (int i = 0; i < markdownMarkers.size(); i++) {
+                if (i == shownMarker) continue;
+
+                int[] marker = markdownMarkers.get(i);
+
                 SimpleAttributeSet hidden = new SimpleAttributeSet();
                 StyleConstants.setForeground(hidden, background);
                 StyleConstants.setFontSize(hidden, 1);
-                document.setCharacterAttributes(range[0], range[1] - range[0], hidden, false);
+
+                if (marker[1] > marker[0]) {
+                    document.setCharacterAttributes(
+                            marker[0], marker[1] - marker[0], hidden, false);
+                }
+
+                if (marker[3] > marker[2]) {
+                    document.setCharacterAttributes(
+                            marker[2], marker[3] - marker[2], hidden, false);
+                }
             }
-        } catch (Exception ex) {
         } finally {
-            renderingMarkdown = false;
+            formattingMarkdown = false;
         }
     }
 
-    private void hideSyntax(int start, int end) {
-        if (end > start) hiddenSyntax.add(new int[] {start, end});
+    private void hideMarkdownMarker(
+            int openingStart, int openingEnd, int closingStart, int closingEnd) {
+        markdownMarkers.add(
+                new int[] {openingStart, openingEnd, closingStart, closingEnd});
     }
 
     public int getLineCount() {
@@ -234,6 +279,7 @@ class QeryEditor extends JTextPane {
     public void setWrapStyleWord(boolean wrap) {
     }
 }
+
 public class Main {
     static File currentFile;
     static QeryEditor text = new QeryEditor();
@@ -352,27 +398,35 @@ public class Main {
                 status.setText("Ln 1, Col 1");
             }
         });
-        text.getDocument().addUndoableEditListener(e -> { if (!text.isRenderingMarkdown()) undoManager.addEdit(e.getEdit()); });
+        text.getDocument().addUndoableEditListener(e -> {
+            if (!text.isFormattingMarkdown()) undoManager.addEdit(e.getEdit());
+        });
         text.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) {
                 changed = true;
                 updateTitle(frame);
-                SwingUtilities.invokeLater(text::renderMarkdown);
+                SwingUtilities.invokeLater(text::updateMarkdownStyle);
             }
+
             public void removeUpdate(DocumentEvent e) {
                 changed = true;
                 updateTitle(frame);
-                SwingUtilities.invokeLater(text::renderMarkdown);
+                SwingUtilities.invokeLater(text::updateMarkdownStyle);
             }
+
             public void changedUpdate(DocumentEvent e) {
-                if (text.isRenderingMarkdown()) return;
+                if (text.isFormattingMarkdown()) return;
                 changed = true;
                 updateTitle(frame);
             }
         });
 
-        undo.addActionListener(e -> { if (undoManager.canUndo()) undoManager.undo(); });
-        redo.addActionListener(e -> { if (undoManager.canRedo()) undoManager.redo(); });
+        undo.addActionListener(e -> {
+            if (undoManager.canUndo()) undoManager.undo();
+        });
+        redo.addActionListener(e -> {
+            if (undoManager.canRedo()) undoManager.redo();
+        });
         cut.addActionListener(e -> text.cut());
         copy.addActionListener(e -> text.copy());
         paste.addActionListener(e -> text.paste());
@@ -556,20 +610,23 @@ public class Main {
                 if (changed) currentFile = oldFile;
             }
         });
-        exit.addActionListener(e -> { if (confirm(frame)) frame.dispose(); });
+        exit.addActionListener(e -> {
+            if (confirm(frame)) frame.dispose();
+        });
         preview.addActionListener(e -> {
-            if(currentFile == null || changed) {
+            if (currentFile == null || changed) {
                 save(frame, languageSelector);
             }
             if (currentFile == null || changed) return;
-            if (!currentFile.getName().toLowerCase().endsWith(".html") && !currentFile.getName().toLowerCase().endsWith(".html")) {
+            if (!currentFile.getName().toLowerCase().endsWith(".html")
+                    && !currentFile.getName().toLowerCase().endsWith(".html")) {
                 JOptionPane.showMessageDialog(frame, "Bruh Save the file as HTML first.");
                 return;
             }
 
             try {
                 Desktop.getDesktop().browse(currentFile.toURI());
-            } catch(Exception ex) {
+            } catch (Exception ex) {
                 JOptionPane.showMessageDialog(frame, "Couldnt open the Browser!");
             }
         });
@@ -638,6 +695,7 @@ public class Main {
                 characterCount.setText("    Character: " + text.getText().length());
                 updateWordCount();
             }
+
             public void removeUpdate(DocumentEvent e) {
                 updateLines();
                 updateSearch();
@@ -646,7 +704,7 @@ public class Main {
             }
 
             public void changedUpdate(DocumentEvent e) {
-                if (text.isRenderingMarkdown()) return;
+                if (text.isFormattingMarkdown()) return;
                 updateLines();
                 updateSearch();
                 characterCount.setText("    Character: " + text.getText().length());
@@ -711,9 +769,11 @@ public class Main {
             public void insertUpdate(DocumentEvent e) {
                 updateSearch();
             }
+
             public void removeUpdate(DocumentEvent e) {
                 updateSearch();
             }
+
             public void changedUpdate(DocumentEvent e) {
                 updateSearch();
             }
@@ -1176,9 +1236,7 @@ public class Main {
                 if (trimmed.startsWith("<!--") && trimmed.endsWith("-->")) {
                     int open = selected.indexOf("<!--");
                     int close = selected.lastIndexOf("-->");
-                    selected = selected.substring(0, open)
-                            + selected.substring(open + 4, close)
-                            + selected.substring(close + 3);
+                    selected = selected.substring(0, open) + selected.substring(open + 4, close) + selected.substring(close + 3);
                 } else {
                     selected = "<!--" + selected + "-->";
                 }
