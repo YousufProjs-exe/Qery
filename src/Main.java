@@ -1,11 +1,12 @@
 
+import java.util.Properties;
 import javax.swing.*;
 import javax.swing.undo.*;
 import javax.swing.event.*;
 import javax.swing.text.*;
 import java.awt.*;
 import java.util.ArrayList;
-import java.time.*;
+// import java.time.*;
 import java.io.*;
 import java.nio.file.*;
 import java.awt.event.ActionEvent;
@@ -191,6 +192,8 @@ public class Main {
     static JLabel wordCount = new JLabel("Words: 0");
     static Object currentHighlight;
     static int indentSize = 4;
+    static final Properties settings = new Properties();
+    static final File settingsFile = new File(System.getProperty("user.home"), ".qery.properties");
     static Highlighter.HighlightPainter normalPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.YELLOW);
     static Highlighter.HighlightPainter selectedPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.ORANGE);
 
@@ -283,6 +286,10 @@ public class Main {
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("TAB"), "indent");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("shift TAB"), "outdent");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control SLASH"), "toggleComment");
+        loadSettings(fontSize, wordWrap);
+        for (File recentFile : recentFiles) {
+            addRecentFile(recentMenu, recentFile, frame, languageSelector);
+        }
 
         // Listensers
         text.addCaretListener(e -> {
@@ -433,6 +440,7 @@ public class Main {
                 }
             
                 indentSize = size;
+                saveSettings(fontSize[0], wordWrap);
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(frame, "Enter a valid number.");
             }
@@ -441,17 +449,20 @@ public class Main {
             if (fontSize[0] < 48) {
                 fontSize[0]++;
                 text.setFont(text.getFont().deriveFont((float) fontSize[0]));
+                saveSettings(fontSize[0], wordWrap);
             }
         });
         decreaseFont.addActionListener(e -> {
             if (fontSize[0] > 8) {
                 fontSize[0]--;
                 text.setFont(text.getFont().deriveFont((float) fontSize[0]));
+                saveSettings(fontSize[0], wordWrap);
             }
         });
         resetFont.addActionListener(e -> {
             fontSize[0] = defaultFontSize;
             text.setFont(text.getFont().deriveFont((float) fontSize[0]));
+            saveSettings(fontSize[0], wordWrap);
         });
         newFile.addActionListener(e -> {
             if (confirm(frame)) {
@@ -541,6 +552,7 @@ public class Main {
         wordWrap.addActionListener(e -> {
             text.setLineWrap(wordWrap.isSelected());
             text.setWrapStyleWord(wordWrap.isSelected());
+            saveSettings(fontSize[0], wordWrap);
         });
         saveFile.addActionListener(e -> save(frame, languageSelector));
         saveAs.addActionListener(e -> {
@@ -613,6 +625,7 @@ public class Main {
         markdownToolbar.add(link);
         markdownToolbar.add(table);
 
+        // loadSettings(fontSize, wordWrap);
         frame.setJMenuBar(bar);
         statusPanel.add(status, BorderLayout.WEST);
         statusPanel.add(characterCount, BorderLayout.CENTER);
@@ -1045,6 +1058,39 @@ public class Main {
         frame.setTitle((changed ? "* " : "") + name + " - Qery");
     }
 
+    static void loadSettings(int[] fontSize, JCheckBoxMenuItem wordWrap) {
+        if (!settingsFile.exists()) return;
+
+        try (FileInputStream input = new FileInputStream(settingsFile)) {
+            settings.load(input);
+
+            indentSize = Integer.parseInt(settings.getProperty("indentSize", "4"));
+            fontSize[0] = Integer.parseInt(
+                settings.getProperty("fontSize", String.valueOf(defaultFontSize))
+            );
+
+            text.setFont(text.getFont().deriveFont((float) fontSize[0]));
+
+            boolean wrap = Boolean.parseBoolean(settings.getProperty("wordWrap", "false"));
+            wordWrap.setSelected(wrap);
+            text.setLineWrap(wrap);
+            text.setWrapStyleWord(wrap);
+
+            recentFiles.clear();
+            String savedRecent = settings.getProperty("recentFiles", "");
+
+            for (String path : savedRecent.split("\\n")) {
+                if (path.isBlank()) continue;
+
+                File file = new File(path);
+                if (file.exists() && file.isFile()) recentFiles.add(file);
+            }
+        } catch (Exception ex) {
+            System.err.println("Could not load Qery settings: " + ex.getMessage());
+        }
+    }
+
+
     static void changeIndent(boolean outdent, JComboBox<String> languageSelector) {
         String indent = " ".repeat(indentSize);
         int selectionStart = text.getSelectionStart();
@@ -1258,6 +1304,25 @@ public class Main {
         }
     }
 
+    static void saveSettings(int fontSize, JCheckBoxMenuItem wordWrap) {
+        settings.setProperty("indentSize", String.valueOf(indentSize));
+        settings.setProperty("fontSize", String.valueOf(fontSize));
+        settings.setProperty("wordWrap", String.valueOf(wordWrap.isSelected()));
+
+        StringBuilder recent = new StringBuilder();
+        for (File file : recentFiles) {
+            if (recent.length() > 0) recent.append("\n");
+            recent.append(file.getAbsolutePath());
+        }
+        settings.setProperty("recentFiles", recent.toString());
+
+        try (FileOutputStream output = new FileOutputStream(settingsFile)) {
+            settings.store(output, "Qery settings");
+        } catch (Exception ex) {
+            System.err.println("Could not save Qery settings: " + ex.getMessage());
+        }
+    }
+    
     static void selectMatch(int index) {
         if (matches.isEmpty()) return;
         index = (index + matches.size()) % matches.size();
