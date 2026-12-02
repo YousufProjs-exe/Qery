@@ -170,16 +170,14 @@ class QeryEditor extends JTextPane {
         }
     }
 
-    public void setLineWrap(boolean wrap) {
-    }
-
-    public void setWrapStyleWord(boolean wrap) {
-    }
+    public void setLineWrap(boolean wrap) {}
+    public void setWrapStyleWord(boolean wrap) {}
 }
 
 public class Main {
     static File currentFile;
     static QeryEditor text = new QeryEditor();
+    // adding logo 
     static int defaultFontSize = text.getFont().getSize();
     static boolean changed = false;
     static UndoManager undoManager = new UndoManager();
@@ -245,6 +243,7 @@ public class Main {
             "Auto Detect", "Plain Text", "Markdown List", "HTML", "CSS",
             "JavaScript", "JAVA", "Python", "C", "C++", "C#", "RUST"
         });
+        // will add a option on Pane to add language 
         JButton preview = new JButton("Go Live");
         JButton previous = new JButton("\u2191");
         JButton next = new JButton("\u2193");
@@ -274,6 +273,8 @@ public class Main {
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("ENTER"), "autoIndent");
         frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("F3"), "findNext");
         frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("shift F3"), "findPrevious");
+        text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control shift UP"), "moveLineUp");
+        text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control shift DOWN"), "moveLineDown");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control D"), "duplicateLine");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control L"), "selectLine");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("TAB"), "indent");
@@ -325,8 +326,7 @@ public class Main {
         paste.addActionListener(e -> text.paste());
         text.getActionMap().put("insertDateTime", new AbstractAction() {
             public void actionPerformed(ActionEvent e) {
-                String dateTime = java.time.LocalDateTime.now()
-                    .format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a dd-MM-yyyy"));
+                String dateTime = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a dd-MM-yyyy"));
                 text.replaceSelection(dateTime);
             }
         });
@@ -336,7 +336,6 @@ public class Main {
             }
         });
         selectAll.addActionListener(e -> text.selectAll());
-
         headingDropdown.addActionListener(e -> {
             String selected = (String) headingDropdown.getSelectedItem();
             if (selected == null || "Normal".equals(selected)) {
@@ -347,7 +346,16 @@ public class Main {
             }
             headingDropdown.setSelectedIndex(0);
         });
-
+        text.getActionMap().put("moveLineUp", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                moveLine(-1);
+            }
+        });
+        text.getActionMap().put("moveLineDown", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                moveLine(1);
+            }
+        });
         list.addActionListener(e -> insertLinePrefix("- "));
         bold.addActionListener(e -> wrapSelection("**", "**"));
         italic.addActionListener(e -> wrapSelection("*", "*"));
@@ -699,7 +707,10 @@ public class Main {
                 replace.doClick();
             }
         });
-        frame.setSize(900, 600);
+        // frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("control G"), "goToLine");
+        // frame.setSize(900, 600);
+        frame.setSize(1050, 650);
+        // frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new java.awt.event.WindowAdapter() {
             public void windowClosing(java.awt.event.WindowEvent e) {
@@ -783,7 +794,7 @@ public class Main {
     }
 
     static void insertTable() {
-        String template = "| Column 1 | Column 2 |\n| --- | --- |\n| Value 1 | Value 2 |";
+        String template = "| Column 1 | Column 2 |\n| --- | --- |\n| Value 1 | Value 2 |"; //template 
         int start = text.getSelectionStart();
         int end = text.getSelectionEnd();
 
@@ -830,6 +841,9 @@ public class Main {
                 if (i < lineArray.length - 1) {
                     result.append("\n");
                 }
+                // if (i > lineArray.length - 1) {
+                //     terminal.append("\n");
+                // }
             }
 
             String formatted = result.toString();
@@ -867,6 +881,7 @@ public class Main {
 
         String language = (String) languageSelector.getSelectedItem();
         if ("Auto Detect".equals(language)) {
+            // language = "Normal";
             language = "Plain Text";
         }
 
@@ -916,6 +931,50 @@ public class Main {
         }
     }
 
+    static void moveLine(int direction) {
+        try {
+            int caret = text.getCaretPosition();
+            int line = text.getLineOfOffset(caret);
+            int targetLine = line + direction;
+
+            if (targetLine < 0 || targetLine >= text.getLineCount()) return;
+
+            int start = text.getLineStartOffset(Math.min(line, targetLine));
+            int end = text.getLineEndOffset(Math.max(line, targetLine));
+
+            String region = text.getText(start, end - start);
+            boolean trailingNewline = region.endsWith("\n");
+
+            String[] lines = region.split("\n", -1);
+            int count = trailingNewline ? lines.length - 1 : lines.length;
+
+            if (count < 2) return;
+
+            int first = Math.min(line, targetLine) - Math.min(line, targetLine);
+            String temp = lines[first];
+            lines[first] = lines[first + 1];
+            lines[first + 1] = temp;
+
+            StringBuilder result = new StringBuilder();
+
+            for (int i = 0; i < count; i++) {
+                if (i > 0) result.append("\n");
+                result.append(lines[i]);
+            }
+
+            if (trailingNewline) result.append("\n");
+
+            text.replaceRange(result.toString(), start, end);
+
+            int newLine = targetLine;
+            int newStart = text.getLineStartOffset(newLine);
+            text.setCaretPosition(Math.min(newStart, text.getDocument().getLength()));
+
+        } catch (BadLocationException ex) {
+            JOptionPane.showMessageDialog(null, "Could not move line.");
+        }
+    }
+
     static void detectLanguage(File file, JComboBox<String> languageSelector) {
         String name = file.getName().toLowerCase();
         String language = "Plain Text";
@@ -936,12 +995,7 @@ public class Main {
     static boolean confirm(JFrame frame) {
         if (!changed) return true;
 
-        int result = JOptionPane.showConfirmDialog(
-            frame,
-            "You have unsaved changes. Continue?",
-            "Qery",
-            JOptionPane.YES_NO_OPTION
-        );
+        int result = JOptionPane.showConfirmDialog(frame, "You have unsaved changes. Continue?", "Qery", JOptionPane.YES_NO_OPTION);
 
         return result == JOptionPane.YES_OPTION;
     }
@@ -1000,17 +1054,18 @@ public class Main {
                 if (outdent) {
                     if (line.startsWith("\t")) {
                         line = line.substring(1);
-                    } else {
+                    } 
+                    else {
                         int spaces = 0;
 
-                        while (spaces < indentSize && spaces < line.length()
-                                && line.charAt(spaces) == ' ') {
+                        while (spaces < indentSize && spaces < line.length() && line.charAt(spaces) == ' ') {
                             spaces++;
                         }
 
                         line = line.substring(spaces);
                     }
-                } else {
+                } 
+                else {
                     line = indent + line;
                 }
 
@@ -1025,7 +1080,8 @@ public class Main {
 
             if (selectionStart == selectionEnd) {
                 text.setCaretPosition(start + result.length());
-            } else {
+            } 
+            else {
                 int newEnd = start + result.length();
                 text.select(start, newEnd);
             }
@@ -1064,7 +1120,8 @@ public class Main {
 
         if (matches.isEmpty()) {
             matchCount.setText("0 of 0");
-        } else {
+        } 
+        else {
             selectMatch(0);
         }
     }
