@@ -5,6 +5,7 @@ import javax.swing.event.*;
 import javax.swing.text.*;
 import java.awt.*;
 import java.util.ArrayList;
+import java.time.*;
 import java.io.*;
 import java.nio.file.*;
 import java.awt.event.ActionEvent;
@@ -189,6 +190,7 @@ public class Main {
     static ArrayList<File> recentFiles = new ArrayList<>();
     static JLabel wordCount = new JLabel("Words: 0");
     static Object currentHighlight;
+    static int indentSize = 4;
     static Highlighter.HighlightPainter normalPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.YELLOW);
     static Highlighter.HighlightPainter selectedPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.ORANGE);
 
@@ -220,6 +222,7 @@ public class Main {
         JMenuItem find = new JMenuItem("Find");
         JMenuItem replace = new JMenuItem("Replace");
         JMenuItem print = new JMenuItem("Print");
+        JMenuItem setIndentSize = new JMenuItem("Indent Size");
         JMenuItem goToLine = new JMenuItem("Go to Line");
 
         JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -253,6 +256,7 @@ public class Main {
         JCheckBoxMenuItem wordWrap = new JCheckBoxMenuItem("Word Wrap");
 
         // Shortcuts
+        languageSelector.setSelectedItem("Plain Text");
         find.setAccelerator(KeyStroke.getKeyStroke("ctrl F"));
         replace.setAccelerator(KeyStroke.getKeyStroke("ctrl H"));
         newFile.setAccelerator(KeyStroke.getKeyStroke("ctrl N"));
@@ -265,7 +269,6 @@ public class Main {
         print.setAccelerator(KeyStroke.getKeyStroke("ctrl P"));
         increaseFont.setAccelerator(KeyStroke.getKeyStroke("ctrl +"));
         decreaseFont.setAccelerator(KeyStroke.getKeyStroke("ctrl -"));
-        languageSelector.setSelectedItem("Plain Text");
         resetFont.setAccelerator(KeyStroke.getKeyStroke("ctrl 0"));
         exit.setAccelerator(KeyStroke.getKeyStroke("ctrl Q"));
         text.getInputMap().put(KeyStroke.getKeyStroke("F5"), "insertDateTime");
@@ -414,6 +417,24 @@ public class Main {
         text.getActionMap().put("outdent", new AbstractAction() {
             public void actionPerformed(ActionEvent e) {
                 changeIndent(true, languageSelector);
+            }
+        });
+        setIndentSize.addActionListener(e -> {
+            String input = JOptionPane.showInputDialog(frame, "Spaces per indent:", indentSize);
+
+            if (input == null) return;
+
+            try {
+                int size = Integer.parseInt(input);
+            
+                if (size < 1 || size > 16) {
+                    JOptionPane.showMessageDialog(frame, "Enter a value from 1 to 16.");
+                    return;
+                }
+            
+                indentSize = size;
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(frame, "Enter a valid number.");
             }
         });
         increaseFont.addActionListener(e -> {
@@ -578,6 +599,7 @@ public class Main {
         view.add(decreaseFont);
         view.add(resetFont);
         view.add(wordWrap);
+        view.add(setIndentSize);
 
         bar.add(file);
         bar.add(edit);
@@ -783,7 +805,8 @@ public class Main {
         if (start == end) {
             text.replaceRange("[](url)", start, end);
             text.setCaretPosition(start + 1);
-        } else {
+        } 
+        else {
             String linkText = "[" + selected + "](url)";
             text.replaceRange(linkText, start, end);
             text.setCaretPosition(start + linkText.length() - 4);
@@ -909,7 +932,8 @@ public class Main {
 
                 if (ch == ' ' || ch == '\t') {
                     indentation += ch;
-                } else {
+                } 
+                else {
                     break;
                 }
             }
@@ -1022,34 +1046,55 @@ public class Main {
     }
 
     static void changeIndent(boolean outdent, JComboBox<String> languageSelector) {
-        String language = (String) languageSelector.getSelectedItem();
-
-        if (language == null || language.equals("Plain Text") || language.equals("Auto Detect")) {
-            if (!outdent) text.replaceSelection("\t");
-            return;
-        }
-
-        int indentSize = language.equals("Markdown List") ? 2 : 4;
         String indent = " ".repeat(indentSize);
         int selectionStart = text.getSelectionStart();
         int selectionEnd = text.getSelectionEnd();
 
         try {
+            if (selectionStart == selectionEnd) {
+                int line = text.getLineOfOffset(selectionStart);
+                int lineStart = text.getLineStartOffset(line);
+
+                if (!outdent) {
+                    text.replaceSelection(indent);
+                } else {
+                    int removeStart = lineStart;
+                    int removeEnd = selectionStart;
+
+                    String beforeCaret = text.getText(removeStart, removeEnd - removeStart);
+                    int spaces = 0;
+
+                    while (spaces < indentSize && spaces < beforeCaret.length() && beforeCaret.charAt(beforeCaret.length() - spaces - 1) == ' ') {
+                        spaces++;
+                    }
+
+                    if (spaces > 0) {
+                        text.replaceRange("", selectionStart - spaces, selectionStart);
+                    } 
+                    else if (selectionStart > lineStart
+                            && text.getText(selectionStart - 1, 1).equals("\t")) {
+                        text.replaceRange("", selectionStart - 1, selectionStart);
+                    }
+                }
+
+                return;
+            }
+
             int startLine = text.getLineOfOffset(selectionStart);
             int endLine = text.getLineOfOffset(selectionEnd);
 
-            if (selectionEnd > selectionStart && selectionEnd == text.getLineStartOffset(endLine)) {
+            if (selectionEnd == text.getLineStartOffset(endLine)) {
                 endLine--;
             }
 
             int start = text.getLineStartOffset(startLine);
             int end = text.getLineEndOffset(endLine);
             String content = text.getText(start, end - start);
-            String[] lineArray = content.split("\n", -1);
+            String[] lines = content.split("\n", -1);
             StringBuilder result = new StringBuilder();
 
-            for (int i = 0; i < lineArray.length; i++) {
-                String line = lineArray[i];
+            for (int i = 0; i < lines.length; i++) {
+                String line = lines[i];
 
                 if (outdent) {
                     if (line.startsWith("\t")) {
@@ -1071,23 +1116,16 @@ public class Main {
 
                 result.append(line);
 
-                if (i < lineArray.length - 1) {
+                if (i < lines.length - 1) {
                     result.append("\n");
                 }
             }
 
             text.replaceRange(result.toString(), start, end);
-
-            if (selectionStart == selectionEnd) {
-                text.setCaretPosition(start + result.length());
-            } 
-            else {
-                int newEnd = start + result.length();
-                text.select(start, newEnd);
-            }
+            text.select(start, start + result.length());
 
         } catch (BadLocationException ex) {
-            JOptionPane.showMessageDialog(null, "Could not change indentation.");    // 4 byte and 8 
+            JOptionPane.showMessageDialog(null, "Could not change indentation.");
         }
     }
 
