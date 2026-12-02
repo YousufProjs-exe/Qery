@@ -1,3 +1,4 @@
+
 import javax.swing.*;
 import javax.swing.undo.*;
 import javax.swing.event.*;
@@ -42,74 +43,55 @@ class QeryEditor extends JTextPane {
 
             document.setCharacterAttributes(0, document.getLength(), base, true);
 
-            if (content.isEmpty()) {
-                return;
-            }
+            if (content.isEmpty()) return;
 
             java.util.regex.Matcher matcher;
 
-            matcher = java.util.regex.Pattern
-                    .compile("(?m)^(#{1,6})[ \\t]+([^\\n]+)$")
-                    .matcher(content);
+            matcher = java.util.regex.Pattern.compile("(?m)^(#{1,6})[ \\t]+([^\\n]+)$").matcher(content);
 
             while (matcher.find()) {
                 int level = matcher.group(1).length();
                 SimpleAttributeSet style = new SimpleAttributeSet();
                 StyleConstants.setBold(style, true);
-                StyleConstants.setFontSize(style,
-                        Math.max(getFont().getSize(), getFont().getSize() + (7 - level) * 2));
-
-                document.setCharacterAttributes(
-                        matcher.start(2), matcher.group(2).length(), style, false);
+                StyleConstants.setFontSize(style,Math.max(getFont().getSize(), getFont().getSize() + (7 - level) * 2));
+                document.setCharacterAttributes(matcher.start(2), matcher.group(2).length(), style, false);
             }
 
-            matcher = java.util.regex.Pattern
-                    .compile("(?<!\\*)\\*\\*(.+?)\\*\\*(?!\\*)")
-                    .matcher(content);
+            matcher = java.util.regex.Pattern.compile("(?<!\\*)\\*\\*(.+?)\\*\\*(?!\\*)").matcher(content);
 
             while (matcher.find()) {
                 SimpleAttributeSet style = new SimpleAttributeSet();
                 StyleConstants.setBold(style, true);
 
-                document.setCharacterAttributes(
-                        matcher.start(1), matcher.group(1).length(), style, false);
+                document.setCharacterAttributes(matcher.start(1), matcher.group(1).length(), style, false);
             }
 
-            matcher = java.util.regex.Pattern
-                    .compile("(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)")
-                    .matcher(content);
+            matcher = java.util.regex.Pattern.compile("(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)").matcher(content);
 
             while (matcher.find()) {
                 SimpleAttributeSet style = new SimpleAttributeSet();
                 StyleConstants.setItalic(style, true);
 
-                document.setCharacterAttributes(
-                        matcher.start(1), matcher.group(1).length(), style, false);
+                document.setCharacterAttributes(matcher.start(1), matcher.group(1).length(), style, false);
             }
 
-            matcher = java.util.regex.Pattern
-                    .compile("~~(.+?)~~")
-                    .matcher(content);
+            matcher = java.util.regex.Pattern.compile("~~(.+?)~~").matcher(content);
 
             while (matcher.find()) {
                 SimpleAttributeSet style = new SimpleAttributeSet();
                 StyleConstants.setStrikeThrough(style, true);
 
-                document.setCharacterAttributes(
-                        matcher.start(1), matcher.group(1).length(), style, false);
+                document.setCharacterAttributes(matcher.start(1), matcher.group(1).length(), style, false);
             }
 
-            matcher = java.util.regex.Pattern
-                    .compile("\\[([^\\]\\n]+)\\]\\(([^)\\n]+)\\)")
-                    .matcher(content);
+            matcher = java.util.regex.Pattern.compile("\\[([^\\]\\n]+)\\]\\(([^)\\n]+)\\)").matcher(content);
 
             while (matcher.find()) {
                 SimpleAttributeSet style = new SimpleAttributeSet();
                 StyleConstants.setForeground(style, new Color(35, 105, 190));
                 StyleConstants.setUnderline(style, true);
 
-                document.setCharacterAttributes(
-                        matcher.start(1), matcher.group(1).length(), style, false);
+                document.setCharacterAttributes(matcher.start(1), matcher.group(1).length(), style, false);
             }
 
         } finally {
@@ -293,6 +275,7 @@ public class Main {
         frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("F3"), "findNext");
         frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("shift F3"), "findPrevious");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control D"), "duplicateLine");
+        text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control L"), "selectLine");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("TAB"), "indent");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("shift TAB"), "outdent");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control SLASH"), "toggleComment");
@@ -371,7 +354,6 @@ public class Main {
         strike.addActionListener(e -> wrapSelection("~~", "~~"));
         link.addActionListener(e -> insertLink());
         table.addActionListener(e -> insertTable());
-
         text.getActionMap().put("toggleComment", new AbstractAction() {
             public void actionPerformed(ActionEvent e) {
                 toggleComment(languageSelector);
@@ -398,18 +380,34 @@ public class Main {
                 }
             }
         });
+        text.getActionMap().put("selectLine", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                try {
+                    int caret = text.getCaretPosition();
+                    int line = text.getLineOfOffset(caret);
+                    int start = text.getLineStartOffset(line);
+                    int end = text.getLineEndOffset(line);
+                
+                    if (end > start && text.getText(end - 1, 1).equals("\n")) {
+                        end--;
+                    }
+                
+                    text.select(start, end);
+                } catch (BadLocationException ex) {
+                    JOptionPane.showMessageDialog(null, "Could not select line.");
+                }
+            }
+        });
         text.getActionMap().put("indent", new AbstractAction() {
             public void actionPerformed(ActionEvent e) {
                 changeIndent(false, languageSelector);
             }
         });
-
         text.getActionMap().put("outdent", new AbstractAction() {
             public void actionPerformed(ActionEvent e) {
                 changeIndent(true, languageSelector);
             }
         });
-
         increaseFont.addActionListener(e -> {
             if (fontSize[0] < 48) {
                 fontSize[0]++;
@@ -616,7 +614,7 @@ public class Main {
             }
         });
 
-        // FIXED: Replaced invalid getInputMap(KeyStroke, String) signature with getInputMap(JComponent.WHEN_FOCUSED).put(...)
+        // invalid getInputMap(KeyStroke, String) signature with getInputMap(JComponent.WHEN_FOCUSED).put(...)
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control H"), "replace");
         text.getActionMap().put("replace", new AbstractAction() {
             public void actionPerformed(java.awt.event.ActionEvent e) {
@@ -809,9 +807,7 @@ public class Main {
             int startLine = text.getLineOfOffset(selectionStart);
             int endLine = text.getLineOfOffset(selectionEnd);
 
-            if (selectionEnd > selectionStart
-                    && selectionEnd == text.getLineStartOffset(endLine)
-                    && endLine > startLine) {
+            if (selectionEnd > selectionStart && selectionEnd == text.getLineStartOffset(endLine) && endLine > startLine) {
                 endLine--;
             }
 
@@ -1035,7 +1031,7 @@ public class Main {
             }
 
         } catch (BadLocationException ex) {
-            JOptionPane.showMessageDialog(null, "Could not change indentation.");
+            JOptionPane.showMessageDialog(null, "Could not change indentation.");    // 4 byte and 8 
         }
     }
 
@@ -1083,12 +1079,15 @@ public class Main {
              || "CSS".equals(language) || "RUST".equals(language)
              || "C#".equals(language)) {
             comment = "//";
-        } else if ("Python".equals(language)) {
+        } 
+        else if ("Python".equals(language)) {
             comment = "#";
-        } else if ("HTML".equals(language)) {
+        } 
+        else if ("HTML".equals(language)) {
             comment = "<!--";
             html = true;
-        } else {
+        } 
+        else {
             return;
         }
 
