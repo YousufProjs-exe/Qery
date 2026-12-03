@@ -18,7 +18,7 @@ class QeryEditor extends JTextPane {
     public QeryEditor() {
         addCaretListener(e -> {
             if (!formattingMarkdown) {
-                SwingUtilities.invokeLater(this::updateMarkdownStyle);
+                SwingUtilities.invokeLater(this::updateHtmlStyle);
             }
         });
     }
@@ -27,11 +27,13 @@ class QeryEditor extends JTextPane {
         return formattingMarkdown;
     }
 
-    public void updateMarkdownStyle() {
+
+    public void updateHtmlStyle() {
         if (formattingMarkdown) return;
 
         StyledDocument document = getStyledDocument();
         String content = getText();
+
         formattingMarkdown = true;
 
         try {
@@ -39,68 +41,61 @@ class QeryEditor extends JTextPane {
             StyleConstants.setFontFamily(base, getFont().getFamily());
             StyleConstants.setFontSize(base, getFont().getSize());
             StyleConstants.setForeground(base, getForeground());
-            StyleConstants.setBold(base, false);
-            StyleConstants.setItalic(base, false);
-            StyleConstants.setUnderline(base, false);
-            StyleConstants.setStrikeThrough(base, false);
 
             document.setCharacterAttributes(0, document.getLength(), base, true);
 
             if (content.isEmpty()) return;
+        
+            for (int level = 1; level <= 6; level++) {
+                java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("<h" + level + ">(.*?)</h" + level + ">", java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.DOTALL).matcher(content);
 
-            java.util.regex.Matcher matcher;
+                while (matcher.find()) {
+                    SimpleAttributeSet style = new SimpleAttributeSet();
+                    StyleConstants.setBold(style, true);
+                    StyleConstants.setFontSize(style, getFont().getSize() + (7 - level) * 2);
 
-            matcher = java.util.regex.Pattern.compile("(?m)^(#{1,6})[ \\t]+([^\\n]+)$").matcher(content);
-
-            while (matcher.find()) {
-                int level = matcher.group(1).length();
-                SimpleAttributeSet style = new SimpleAttributeSet();
-                StyleConstants.setBold(style, true);
-                StyleConstants.setFontSize(style,Math.max(getFont().getSize(), getFont().getSize() + (7 - level) * 2));
-                document.setCharacterAttributes(matcher.start(2), matcher.group(2).length(), style, false);
+                    document.setCharacterAttributes(matcher.start(1), matcher.group(1).length(), style, false);
+                }
             }
 
-            matcher = java.util.regex.Pattern.compile("(?<!\\*)\\*\\*(.+?)\\*\\*(?!\\*)").matcher(content);
-
-            while (matcher.find()) {
-                SimpleAttributeSet style = new SimpleAttributeSet();
-                StyleConstants.setBold(style, true);
-
-                document.setCharacterAttributes(matcher.start(1), matcher.group(1).length(), style, false);
-            }
-
-            matcher = java.util.regex.Pattern.compile("(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)").matcher(content);
-
-            while (matcher.find()) {
-                SimpleAttributeSet style = new SimpleAttributeSet();
-                StyleConstants.setItalic(style, true);
-
-                document.setCharacterAttributes(matcher.start(1), matcher.group(1).length(), style, false);
-            }
-
-            matcher = java.util.regex.Pattern.compile("~~(.+?)~~").matcher(content);
-
-            while (matcher.find()) {
-                SimpleAttributeSet style = new SimpleAttributeSet();
-                StyleConstants.setStrikeThrough(style, true);
-
-                document.setCharacterAttributes(matcher.start(1), matcher.group(1).length(), style, false);
-            }
-
-            matcher = java.util.regex.Pattern.compile("\\[([^\\]\\n]+)\\]\\(([^)\\n]+)\\)").matcher(content);
-
-            while (matcher.find()) {
-                SimpleAttributeSet style = new SimpleAttributeSet();
-                StyleConstants.setForeground(style, new Color(35, 105, 190));
-                StyleConstants.setUnderline(style, true);
-
-                document.setCharacterAttributes(matcher.start(1), matcher.group(1).length(), style, false);
-            }
+            applyHtmlStyle(document, content, "<b>", "</b>", "bold");
+            applyHtmlStyle(document, content, "<i>", "</i>", "italic");
+            applyHtmlStyle(document, content, "<s>", "</s>", "strike");
+            applyHtmlStyle(document, content, "<u>", "</u>", "underline");
 
         } finally {
             formattingMarkdown = false;
         }
     }
+
+    private void applyHtmlStyle(
+            StyledDocument document, String content,
+            String opening, String closing, String type) {
+
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(opening) + "(.*?)" + java.util.regex.Pattern.quote(closing), java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.DOTALL).matcher(content);
+
+        while (matcher.find()) {
+            SimpleAttributeSet style = new SimpleAttributeSet();
+
+            switch (type) {
+                case "bold":
+                    StyleConstants.setBold(style, true);
+                    break;
+                case "italic":
+                    StyleConstants.setItalic(style, true);
+                    break;
+                case "strike":
+                    StyleConstants.setStrikeThrough(style, true);
+                    break;
+                case "underline":
+                    StyleConstants.setUnderline(style, true);
+                    break;
+            }
+
+            document.setCharacterAttributes(matcher.start(1), matcher.group(1).length(), style, false);
+        }
+    }
+
 
     public int getLineCount() {
         String content = getText();
@@ -236,8 +231,7 @@ public class Main {
         JButton bold = new JButton("\uD835\uDC01");
         JButton italic = new JButton("\uD835\uDC3C");
         JButton strike = new JButton("S\u0336");
-        JButton link = new JButton("\uD83D\uDD17");
-        JButton table = new JButton("Table");
+        JButton underline = new JButton("U");
 
         JPanel statusPanel = new JPanel(new BorderLayout());
         JPanel statusRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
@@ -287,6 +281,11 @@ public class Main {
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("TAB"), "indent");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("shift TAB"), "outdent");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control SLASH"), "toggleComment");
+        text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control B"), "formatBold");
+        text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control I"), "formatItalic");
+        text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control U"), "formatUnderline");
+        text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control shift X"), "formatStrike");
+
         loadSettings(fontSize, wordWrap);
         for (File recentFile : new ArrayList<>(recentFiles)) {
             addRecentFile(recentMenu, recentFile, frame, languageSelector, fontSize, wordWrap);
@@ -310,13 +309,13 @@ public class Main {
             public void insertUpdate(DocumentEvent e) {
                 changed = true;
                 updateTitle(frame);
-                SwingUtilities.invokeLater(text::updateMarkdownStyle);
+                SwingUtilities.invokeLater(text::updateHtmlStyle);
             }
 
             public void removeUpdate(DocumentEvent e) {
                 changed = true;
                 updateTitle(frame);
-                SwingUtilities.invokeLater(text::updateMarkdownStyle);
+                SwingUtilities.invokeLater(text::updateHtmlStyle);
             }
 
             public void changedUpdate(DocumentEvent e) {
@@ -349,12 +348,12 @@ public class Main {
         selectAll.addActionListener(e -> text.selectAll());
         headingDropdown.addActionListener(e -> {
             String selected = (String) headingDropdown.getSelectedItem();
-            if (selected == null || "Normal".equals(selected)) {
-                insertLinePrefix("");
-            } else {
+
+            if (selected != null && selected.matches("H[1-6]")) {
                 int level = Character.getNumericValue(selected.charAt(1));
-                insertLinePrefix("#".repeat(level) + " ");
+                wrapSelection("<h" + level + ">", "</h" + level + ">");
             }
+        
             headingDropdown.setSelectedIndex(0);
         });
         text.getActionMap().put("moveLineUp", new AbstractAction() {
@@ -367,12 +366,30 @@ public class Main {
                 moveLine(1);
             }
         });
-        list.addActionListener(e -> insertLinePrefix("- "));
-        bold.addActionListener(e -> wrapSelection("**", "**"));
-        italic.addActionListener(e -> wrapSelection("*", "*"));
-        strike.addActionListener(e -> wrapSelection("~~", "~~"));
-        link.addActionListener(e -> insertLink());
-        table.addActionListener(e -> insertTable());
+        bold.addActionListener(e -> wrapSelection("<b>", "</b>"));
+        italic.addActionListener(e -> wrapSelection("<i>", "</i>"));
+        strike.addActionListener(e -> wrapSelection("<s>", "</s>"));
+        underline.addActionListener(e -> wrapSelection("<u>", "</u>"));
+        text.getActionMap().put("formatBold", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                wrapSelection("<b>", "</b>");
+            }
+        });
+        text.getActionMap().put("formatItalic", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                wrapSelection("<i>", "</i>");
+            }
+        });
+        text.getActionMap().put("formatUnderline", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                wrapSelection("<u>", "</u>");
+            }
+        });
+        text.getActionMap().put("formatStrike", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                wrapSelection("<s>", "</s>");
+            }
+        });
         text.getActionMap().put("toggleComment", new AbstractAction() {
             public void actionPerformed(ActionEvent e) {
                 toggleComment(languageSelector);
@@ -617,22 +634,20 @@ public class Main {
         view.add(wordWrap);
         view.add(setIndentSize);
 
-        bar.add(file);
+        bar.add(file);  
         bar.add(edit);
         bar.add(view);
 
-        markdownToolbar.add(headingDropdown);
+        markdownToolbar.add(headingDropdown);   
         markdownToolbar.add(list);
         markdownToolbar.add(bold);
         markdownToolbar.add(italic);
         markdownToolbar.add(strike);
-        markdownToolbar.add(link);
-        markdownToolbar.add(table);
 
         // loadSettings(fontSize, wordWrap);
         frame.setJMenuBar(bar);
-        statusPanel.add(status, BorderLayout.WEST);
-        statusPanel.add(characterCount, BorderLayout.CENTER);
+        statusPanel.add(status, BorderLayout.WEST); 
+        statusPanel.add(characterCount, BorderLayout.CENTER); 
         statusRight.add(preview);
         statusRight.add(wordCount);
         statusRight.add(languageSelector);
