@@ -1,3 +1,5 @@
+
+// Qery is a single file build as i can only bundle a single file into a jar and exe [i use Launch4j with .jar]
 import java.awt.datatransfer.DataFlavor;
 import java.util.List;
 import java.util.Properties;
@@ -184,6 +186,7 @@ public class Main {
     static Object currentHighlight;
     static int indentSize = 4;
     static final Properties settings = new Properties();
+    static boolean darkMode = false;
     static final File settingsFile = new File(System.getProperty("user.home"), ".qery.properties");
     static Highlighter.HighlightPainter normalPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.YELLOW);
     static Highlighter.HighlightPainter selectedPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.ORANGE);
@@ -249,6 +252,7 @@ public class Main {
         JButton replaceEvery = new JButton("Replace All");
         JButton closeSearch = new JButton("X");
         JCheckBoxMenuItem wordWrap = new JCheckBoxMenuItem("Word Wrap");
+        JCheckBoxMenuItem darkModeItem = new JCheckBoxMenuItem("Dark Mode");
 
         // Shortcuts
         languageSelector.setSelectedItem("Plain Text");
@@ -287,6 +291,13 @@ public class Main {
         for (File recentFile : new ArrayList<>(recentFiles)) {
             addRecentFile(recentMenu, recentFile, frame, languageSelector, fontSize, wordWrap);
         }
+        darkModeItem.setSelected(darkMode);
+
+        darkModeItem.addActionListener(e -> {
+            darkMode = darkModeItem.isSelected();
+            applyTheme(frame);
+            saveSettings(fontSize[0], wordWrap);
+        });
 
         // Listensers
         text.addCaretListener(e -> {
@@ -629,7 +640,9 @@ public class Main {
         view.add(increaseFont);
         view.add(decreaseFont);
         view.add(resetFont);
+        view.addSeparator();
         view.add(wordWrap);
+        view.add(darkModeItem);
         view.add(setIndentSize);
 
         bar.add(file);  
@@ -813,6 +826,7 @@ public class Main {
             }
         });
         updateTitle(frame);
+        applyTheme(frame);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
         updateHackatime();
@@ -857,7 +871,7 @@ public class Main {
     static File hackatimeConfig = new File(System.getProperty("user.home"), ".wakatime.cfg");
 
     static String getApiKey() {
-        if (!hackatimeConfig.exists()) return "";  // return: 
+        if (!hackatimeConfig.exists()) return "";  // return:? 
 
         try {
             boolean settings = false;
@@ -1306,6 +1320,7 @@ public class Main {
 
         try (FileInputStream input = new FileInputStream(settingsFile)) {
             settings.load(input);
+            darkMode = Boolean.parseBoolean(settings.getProperty("darkMode", "false"));
 
             indentSize = Integer.parseInt(settings.getProperty("indentSize", "4"));
             fontSize[0] = Integer.parseInt(
@@ -1551,6 +1566,7 @@ public class Main {
 
     static void saveSettings(int fontSize, JCheckBoxMenuItem wordWrap) {
         settings.setProperty("indentSize", String.valueOf(indentSize));
+        settings.setProperty("darkMode", String.valueOf(darkMode));
         settings.setProperty("fontSize", String.valueOf(fontSize));
         if (wordWrap != null) {
             settings.setProperty("wordWrap", String.valueOf(wordWrap.isSelected()));
@@ -1676,5 +1692,101 @@ public class Main {
         String content = text.getText().trim();
         int count = content.isEmpty() ? 0 : content.split("\\s").length;
         wordCount.setText("Words: " + count);
+    }
+    static void applyTheme(JFrame frame) {
+        Color background = darkMode
+                ? new Color(30, 30, 30)
+                : Color.WHITE;
+
+        Color panel = darkMode
+                ? new Color(37, 37, 38)
+                : new Color(245, 245, 245);
+
+        Color foreground = darkMode
+                ? new Color(220, 220, 220)
+                : Color.BLACK;
+
+        Color button = darkMode
+                ? new Color(55, 55, 55)
+                : new Color(235, 235, 235);
+
+        Color border = darkMode
+                ? new Color(65, 65, 65)
+                : new Color(210, 210, 210);
+
+        applyThemeToComponent(frame, background, panel, foreground, button, border);
+
+        frame.getContentPane().setBackground(background);
+        frame.repaint();
+    }
+
+    static void applyThemeToComponent(
+            Component component,
+            Color background,
+            Color panel,
+            Color foreground,
+            Color button,
+            Color border) {
+
+        if (component instanceof QeryEditor) {
+            component.setBackground(background);
+            component.setForeground(foreground);
+
+            QeryEditor editor = (QeryEditor) component;
+            editor.setCaretColor(foreground);
+            editor.setSelectionColor(darkMode
+                    ? new Color(65, 105, 160)
+                    : Color.ORANGE);
+
+        } 
+        else if (component instanceof JTextComponent) {
+            component.setBackground(darkMode ? button : Color.WHITE);
+            component.setForeground(foreground);
+
+            JTextComponent field = (JTextComponent) component;
+            field.setCaretColor(foreground);
+            field.setSelectionColor(darkMode
+                    ? new Color(65, 105, 160)
+                    : Color.ORANGE);
+
+        } 
+        else if (component instanceof JMenuBar || component instanceof JToolBar) {
+            component.setBackground(panel);
+            component.setForeground(foreground);
+
+        } 
+        else if (component instanceof JMenuItem || component instanceof AbstractButton) {
+            component.setBackground(button);
+            component.setForeground(foreground);
+
+        } 
+        else if (component instanceof JLabel) {
+            component.setForeground(foreground);
+
+        } 
+        else if (component instanceof JScrollPane || component instanceof JViewport) {
+            component.setBackground(background);
+            component.setForeground(foreground);
+
+        } 
+        else if (component instanceof JPanel || component instanceof JMenu) {
+            component.setBackground(panel);
+            component.setForeground(foreground);
+
+        } 
+        else if (component instanceof JComponent) {
+            component.setBackground(panel);
+            component.setForeground(foreground);
+        }
+
+        if (component instanceof JComponent && !(component instanceof JViewport)) {
+            ((JComponent) component).setBorder(BorderFactory.createLineBorder(border));
+        }
+
+        if (component instanceof Container) {
+            for (Component child : ((Container) component).getComponents()) {
+                applyThemeToComponent(child, background, panel, foreground, button, border);
+            }
+        }
     }
 }
