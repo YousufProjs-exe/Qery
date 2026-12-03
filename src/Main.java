@@ -13,163 +13,156 @@ import java.nio.file.*;
 import java.awt.event.ActionEvent;
 
 class QeryEditor extends JTextPane {
-    private boolean formattingMarkdown = false;
+
+    private boolean formatting = false;
 
     public QeryEditor() {
         addCaretListener(e -> {
-            if (!formattingMarkdown) {
-                SwingUtilities.invokeLater(this::updateHtmlStyle);
+            if (!formatting) {
+                SwingUtilities.invokeLater(this::formatText);
             }
         });
     }
 
-    public boolean isFormattingMarkdown() {
-        return formattingMarkdown;
+    public boolean isformatting() {
+        return formatting;
     }
 
+    public void formatText() {
+        if (formatting) return;
 
-    public void updateHtmlStyle() {
-        if (formattingMarkdown) return;
-
-        StyledDocument document = getStyledDocument();
-        String content = getText();
-
-        formattingMarkdown = true;
+        formatting = true;
 
         try {
-            SimpleAttributeSet base = new SimpleAttributeSet();
-            StyleConstants.setFontFamily(base, getFont().getFamily());
-            StyleConstants.setFontSize(base, getFont().getSize());
-            StyleConstants.setForeground(base, getForeground());
+            StyledDocument doc = getStyledDocument();
+            String content = getText();
 
-            document.setCharacterAttributes(0, document.getLength(), base, true);
+            SimpleAttributeSet normal = new SimpleAttributeSet();
+            StyleConstants.setFontFamily(normal, getFont().getFamily());
+            StyleConstants.setFontSize(normal, getFont().getSize());
+            StyleConstants.setForeground(normal, getForeground());
 
-            if (content.isEmpty()) return;
-        
-            for (int level = 1; level <= 6; level++) {
-                java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("<h" + level + ">(.*?)</h" + level + ">", java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.DOTALL).matcher(content);
+            doc.setCharacterAttributes(0, doc.getLength(), normal, true);
 
-                while (matcher.find()) {
-                    SimpleAttributeSet style = new SimpleAttributeSet();
-                    StyleConstants.setBold(style, true);
-                    StyleConstants.setFontSize(style, getFont().getSize() + (7 - level) * 2);
+            for (int i = 1; i <= 6; i++) {
+                int size = switch (i) {
+                    case 1 -> 28;
+                    case 2 -> 24;
+                    case 3 -> 21;
+                    case 4 -> 18;
+                    case 5 -> 16;
+                    default -> 14;
+                };
 
-                    document.setCharacterAttributes(matcher.start(1), matcher.group(1).length(), style, false);
-                }
+                applyStyle("<h" + i + ">", "</h" + i + ">", size, true, false, false, false);
             }
 
-            applyHtmlStyle(document, content, "<b>", "</b>", "bold");
-            applyHtmlStyle(document, content, "<i>", "</i>", "italic");
-            applyHtmlStyle(document, content, "<s>", "</s>", "strike");
-            applyHtmlStyle(document, content, "<u>", "</u>", "underline");
+            applyStyle("<b>", "</b>", 0, true, false, false, false);
+            applyStyle("<i>", "</i>", 0, false, true, false, false);
+            applyStyle("<s>", "</s>", 0, false, false, true, false);
+            applyStyle("<u>", "</u>", 0, false, false, false, true);
 
         } finally {
-            formattingMarkdown = false;
+            formatting = false;
         }
     }
 
-    private void applyHtmlStyle(
-            StyledDocument document, String content,
-            String opening, String closing, String type) {
+    private void applyStyle(
+            String opening,
+            String closing,
+            int fontSize,
+            boolean bold,
+            boolean italic,
+            boolean strike,
+            boolean underline) {
 
-        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(opening) + "(.*?)" + java.util.regex.Pattern.quote(closing), java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.DOTALL).matcher(content);
+        StyledDocument doc = getStyledDocument();
+        String content = getText();
 
-        while (matcher.find()) {
+        int position = 0;
+
+        while ((position = content.indexOf(opening, position)) != -1) {
+
+            int start = position + opening.length();
+            int end = content.indexOf(closing, start);
+
+            if (end == -1) break;
+
             SimpleAttributeSet style = new SimpleAttributeSet();
 
-            switch (type) {
-                case "bold":
-                    StyleConstants.setBold(style, true);
-                    break;
-                case "italic":
-                    StyleConstants.setItalic(style, true);
-                    break;
-                case "strike":
-                    StyleConstants.setStrikeThrough(style, true);
-                    break;
-                case "underline":
-                    StyleConstants.setUnderline(style, true);
-                    break;
+            if (fontSize > 0) {
+                StyleConstants.setFontSize(style, fontSize);
             }
 
-            document.setCharacterAttributes(matcher.start(1), matcher.group(1).length(), style, false);
+            if (bold) StyleConstants.setBold(style, true);
+            if (italic) StyleConstants.setItalic(style, true);
+            if (strike) StyleConstants.setStrikeThrough(style, true);
+            if (underline) StyleConstants.setUnderline(style, true);
+
+            if (end > start) {
+                doc.setCharacterAttributes(start, end - start, style, false);
+            }
+
+            boolean caretInside = getCaretPosition() >= start && getCaretPosition() <= end;
+
+            SimpleAttributeSet tagStyle = new SimpleAttributeSet();
+
+            if (!caretInside) {
+                StyleConstants.setForeground(tagStyle, getBackground());
+                StyleConstants.setFontSize(tagStyle, 1);
+            } 
+            else {
+                StyleConstants.setForeground(tagStyle, getForeground());
+                StyleConstants.setFontSize(tagStyle, getFont().getSize());
+            }
+
+            doc.setCharacterAttributes(position, opening.length(), tagStyle, true);
+            doc.setCharacterAttributes(end, closing.length(), tagStyle, true);
+
+            position = end + closing.length();
         }
     }
 
-
-    public int getLineCount() {
-        String content = getText();
-        int count = 1;
-
-        for (int i = 0; i < content.length(); i++) {
-            if (content.charAt(i) == '\n') count++;
-        }
-
-        return count;
-    }
-
-    public int getLineOfOffset(int offset) throws BadLocationException {
-        if (offset < 0 || offset > getDocument().getLength()) {
-            throw new BadLocationException("Invalid offset", offset);
-        }
-
-        String content = getText(0, offset);
-        int line = 0;
-
-        for (int i = 0; i < content.length(); i++) {
-            if (content.charAt(i) == '\n') line++;
-        }
-
-        return line;
+    public int getLineOfOffset(int offset) {
+        return getDocument().getDefaultRootElement().getElementIndex(offset);
     }
 
     public int getLineStartOffset(int line) throws BadLocationException {
-        if (line < 0) throw new BadLocationException("Invalid line", line);
-        if (line == 0) return 0;
-
-        String content = getText();
-        int currentLine = 0;
-
-        for (int i = 0; i < content.length(); i++) {
-            if (content.charAt(i) == '\n' && ++currentLine == line) {
-                return i + 1;
-            }
-        }
-
-        throw new BadLocationException("Invalid line", line);
+        return getDocument().getDefaultRootElement().getElement(line).getStartOffset();
     }
 
     public int getLineEndOffset(int line) throws BadLocationException {
-        int start = getLineStartOffset(line);
-        String content = getText();
-
-        for (int i = start; i < content.length(); i++) {
-            if (content.charAt(i) == '\n') return i + 1;
-        }
-
-        return content.length();
+        return Math.min(getDocument().getDefaultRootElement().getElement(line).getEndOffset(),getDocument().getLength());
     }
 
-    public void replaceRange(String replacement, int start, int end) {
+    public int getLineCount() {
+        return getDocument().getDefaultRootElement().getElementCount();
+    }
+
+    public void insert(String str, int position) {
         try {
-            Document document = getDocument();
-            document.remove(start, end - start);
-            document.insertString(start, replacement, null);
+            getDocument().insertString(position, str, null);
         } catch (BadLocationException e) {
-            throw new IllegalArgumentException(e);
+            e.printStackTrace();
         }
     }
 
-    public void insert(String value, int position) {
+    public void replaceRange(String str, int start, int end) {
         try {
-            getDocument().insertString(position, value, null);
+            getDocument().remove(start, end - start);
+            getDocument().insertString(start, str, null);
         } catch (BadLocationException e) {
-            throw new IllegalArgumentException(e);
+            e.printStackTrace();
         }
     }
 
-    public void setLineWrap(boolean wrap) {}
-    public void setWrapStyleWord(boolean wrap) {}
+    public void setLineWrap(boolean wrap) {
+        putClientProperty("lineWrap", wrap);
+    }
+
+    public void setWrapStyleWord(boolean wrap) {
+        putClientProperty("wrapStyleWord", wrap);
+    }
 }
 
 public class Main {
@@ -303,23 +296,23 @@ public class Main {
             }
         });
         text.getDocument().addUndoableEditListener(e -> {
-            if (!text.isFormattingMarkdown()) undoManager.addEdit(e.getEdit());
+            if (!text.isformatting()) undoManager.addEdit(e.getEdit());
         });
         text.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) {
                 changed = true;
                 updateTitle(frame);
-                SwingUtilities.invokeLater(text::updateHtmlStyle);
+                SwingUtilities.invokeLater(text::formatText);
             }
 
             public void removeUpdate(DocumentEvent e) {
                 changed = true;
                 updateTitle(frame);
-                SwingUtilities.invokeLater(text::updateHtmlStyle);
+                SwingUtilities.invokeLater(text::formatText);
             }
 
             public void changedUpdate(DocumentEvent e) {
-                if (text.isFormattingMarkdown()) return;
+                if (text.isformatting()) return;
                 changed = true;
                 updateTitle(frame);
             }
@@ -351,7 +344,7 @@ public class Main {
 
             if (selected != null && selected.matches("H[1-6]")) {
                 int level = Character.getNumericValue(selected.charAt(1));
-                wrapSelection("<h" + level + ">", "</h" + level + ">");
+                wrapSelection("<h" + level + ">", "</h" + level + ">");     // fav logic #152
             }
         
             headingDropdown.setSelectedIndex(0);
@@ -643,6 +636,7 @@ public class Main {
         markdownToolbar.add(bold);
         markdownToolbar.add(italic);
         markdownToolbar.add(strike);
+        markdownToolbar.add(underline);
 
         // loadSettings(fontSize, wordWrap);
         frame.setJMenuBar(bar);
@@ -669,7 +663,7 @@ public class Main {
             }
 
             public void changedUpdate(DocumentEvent e) {
-                if (text.isFormattingMarkdown()) return;
+                if (text.isformatting()) return;
                 updateSearch();
                 characterCount.setText("    Character: " + text.getText().length());
                 updateWordCount();
