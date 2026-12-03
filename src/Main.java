@@ -7,7 +7,7 @@ import javax.swing.event.*;
 import javax.swing.text.*;
 import java.awt.*;
 import java.util.ArrayList;
-// import java.time.*;
+import java.time.*;
 import java.io.*;
 import java.nio.file.*;
 import java.awt.event.ActionEvent;
@@ -216,6 +216,8 @@ public class Main {
         JMenuItem print = new JMenuItem("Print");
         JMenuItem setIndentSize = new JMenuItem("Indent Size");
         JMenuItem goToLine = new JMenuItem("Go to Line");
+        JMenu extensions = new JMenu("Extensions");
+        JMenuItem hackatimeSetup = new JMenuItem("Hackatime Settings");
 
         JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         JPanel markdownToolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
@@ -582,6 +584,7 @@ public class Main {
                 frame.dispose();
             }
         });
+        hackatimeSetup.addActionListener(e -> setupHackatime(frame));
         preview.addActionListener(e -> {
             if (currentFile == null || changed) {
                 save(frame, languageSelector);
@@ -630,6 +633,7 @@ public class Main {
         bar.add(file);  
         bar.add(edit);
         bar.add(view);
+        bar.add(extensions);
 
         markdownToolbar.add(headingDropdown);   
         markdownToolbar.add(list);
@@ -644,6 +648,7 @@ public class Main {
         statusPanel.add(characterCount, BorderLayout.CENTER); 
         statusRight.add(preview);
         statusRight.add(wordCount);
+        extensions.add(hackatimeSetup);
         statusRight.add(languageSelector);
         statusPanel.add(statusRight, BorderLayout.EAST);
         frame.add(statusPanel, BorderLayout.SOUTH);
@@ -805,6 +810,9 @@ public class Main {
         updateTitle(frame);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+        if (getApiKey().isEmpty()) {
+            SwingUtilities.invokeLater(() -> setupHackatime(frame));
+        }
     }
 
     static void addRecentFile(JMenu recentMenu, File file, JFrame frame, JComboBox<String> languageSelector, int[] fontSize, JCheckBoxMenuItem wordWrap) {
@@ -839,6 +847,136 @@ public class Main {
         saveSettings(fontSize[0], wordWrap);
     }
 
+    static File hackatimeConfig = new File(System.getProperty("user.home"), ".wakatime.cfg");
+
+    static String getApiKey() {
+        if (!hackatimeConfig.exists()) return "";  // return: 
+
+        try {
+            boolean settings = false;
+
+            for (String line : Files.readAllLines(hackatimeConfig.toPath())) {
+                String value = line.trim();
+
+                if (value.startsWith("[")) {
+                    settings = value.equalsIgnoreCase("[settings]");
+                    continue;
+                }
+
+                if (settings && value.contains("=")) {
+                    String[] parts = value.split("=", 2);
+
+                    if (parts[0].trim().equals("api_key")) {
+                        return parts[1].trim();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Could not read Hackatime settings.");
+        }
+
+        return "";
+    }
+
+    static void saveApiKey(String key) throws IOException {
+        List<String> lines = new ArrayList<>();
+
+        if (hackatimeConfig.exists()) {
+            lines.addAll(Files.readAllLines(hackatimeConfig.toPath()));
+        }
+
+        int start = -1;
+        int end = lines.size();
+
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i).trim();
+
+            if (line.equalsIgnoreCase("[settings]")) {
+                start = i;
+            } 
+            else if (start != -1 && line.startsWith("[")) {
+                end = i;
+                break;
+            }
+        }
+
+        if (start == -1) {
+            if (!lines.isEmpty()) lines.add("");
+            lines.add("[settings]");
+            lines.add("api_url = https://hackatime.hackclub.com/api/hackatime/v1");
+            lines.add("api_key = " + key);
+        } else {
+            boolean hasUrl = false;
+            boolean hasKey = false;
+
+            for (int i = start + 1; i < end; i++) {
+                String line = lines.get(i).trim();
+
+                if (!line.contains("=")) continue;
+
+                String name = line.split("=", 2)[0].trim();
+
+                if (name.equals("api_key")) {
+                    lines.set(i, "api_key = " + key);
+                    hasKey = true;
+                } 
+                // else if (api.equals("api")) {
+                //     lines.set(i, "api = https://hackatime.hackclub.com/api/hackatime/v1");
+                //     hasUrl = true;
+                // }
+                else if (name.equals("api_url")) {
+                    lines.set(i, "api_url = https://hackatime.hackclub.com/api/hackatime/v1");
+                    hasUrl = true;
+                }
+            }
+
+            List<String> added = new ArrayList<>();
+
+            if (!hasUrl) {
+                added.add("api_url = https://hackatime.hackclub.com/api/hackatime/v1");
+            }
+
+            if (!hasKey) {
+                added.add("api_key = " + key);
+            }
+
+            lines.addAll(end, added);
+        }
+
+        Files.write(hackatimeConfig.toPath(), lines);
+    }
+
+    static void setupHackatime(JFrame frame) {
+        JPasswordField keyField = new JPasswordField(28);
+        keyField.setText(getApiKey());
+
+        Object[] message = {    "Enter your Hackatime API key:", keyField, "Your key will be saved locally."    };
+
+        int result = JOptionPane.showConfirmDialog(
+            frame,
+            message,
+            "Hackatime Setup",
+            JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE
+        );
+
+        if (result != JOptionPane.OK_OPTION) return;
+
+        String key = new String(keyField.getPassword()).trim();
+
+        if (key.isEmpty()) {
+            JOptionPane.showMessageDialog(frame, "API key cannot be empty.");
+            return;
+        }
+
+        try {
+            saveApiKey(key);
+            JOptionPane.showMessageDialog(frame, "Hackatime configured successfully!");
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(frame, "Could not save Hackatime settings.");
+        }
+    }
+
     static void wrapSelection(String before, String after) {
         int start = text.getSelectionStart();
         int end = text.getSelectionEnd();
@@ -847,12 +985,14 @@ public class Main {
         if (start == end) {
             text.replaceRange(before + after, start, end);
             text.setCaretPosition(start + before.length());
-        } else if (selected.startsWith(before) && selected.endsWith(after)
+        } 
+        else if (selected.startsWith(before) && selected.endsWith(after)
                 && selected.length() >= before.length() + after.length()) {
             String unwrapped = selected.substring(before.length(), selected.length() - after.length());
             text.replaceRange(unwrapped, start, end);
             text.select(start, start + unwrapped.length());
-        } else {
+        } 
+        else {
             String formatted = before + selected + after;
             text.replaceRange(formatted, start, end);
             text.select(start + before.length(), start + before.length() + selected.length());
@@ -867,11 +1007,11 @@ public class Main {
         String selected = text.getText().substring(start, end);
 
         if (start == end) {
-            text.replaceRange("[](url)", start, end);
+            text.replaceRange("[]()", start, end);
             text.setCaretPosition(start + 1);
         } 
         else {
-            String linkText = "[" + selected + "](url)";
+            String linkText = "[" + selected + "]()";
             text.replaceRange(linkText, start, end);
             text.setCaretPosition(start + linkText.length() - 4);
             text.moveCaretPosition(start + 1 + selected.length());
