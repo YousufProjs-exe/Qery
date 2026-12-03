@@ -1,4 +1,5 @@
-
+import java.awt.datatransfer.DataFlavor;
+import java.util.List;
 import java.util.Properties;
 import javax.swing.*;
 import javax.swing.undo.*;
@@ -287,8 +288,8 @@ public class Main {
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("shift TAB"), "outdent");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control SLASH"), "toggleComment");
         loadSettings(fontSize, wordWrap);
-        for (File recentFile : recentFiles) {
-            addRecentFile(recentMenu, recentFile, frame, languageSelector);
+        for (File recentFile : new ArrayList<>(recentFiles)) {
+            addRecentFile(recentMenu, recentFile, frame, languageSelector, fontSize, wordWrap);
         }
 
         // Listensers
@@ -486,7 +487,7 @@ public class Main {
                     currentFile = selectedFile;
                     text.setText(content);
                     detectLanguage(currentFile, languageSelector);
-                    addRecentFile(recentMenu, currentFile, frame, languageSelector);
+                    addRecentFile(recentMenu, currentFile, frame, languageSelector, fontSize, wordWrap);
 
                     changed = false;
                     undoManager.discardAllEdits();
@@ -566,7 +567,10 @@ public class Main {
             }
         });
         exit.addActionListener(e -> {
-            if (confirm(frame)) frame.dispose();
+            if (confirm(frame)) {
+                saveSettings(fontSize[0], wordWrap);
+                frame.dispose();
+            }
         });
         preview.addActionListener(e -> {
             if (currentFile == null || changed) {
@@ -671,6 +675,39 @@ public class Main {
                 text.replaceSelection("\n");
             }
         });
+        text.setTransferHandler(new TransferHandler() {
+            @Override
+            public boolean canImport(TransferSupport support) {
+                return support.isDataFlavorSupported(DataFlavor.javaFileListFlavor);
+            }
+        
+            @Override
+            public boolean importData(TransferSupport support) {
+                if (!canImport(support)) return false;
+            
+                try {
+                    java.util.List<File> files = (java.util.List<File>)support.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
+                
+                    if (files.isEmpty() || !confirm(frame)) return false;
+                
+                    File file = files.get(0);
+                    if (!file.isFile()) return false;
+                
+                    String content = Files.readString(file.toPath());
+                    text.setText(content);
+                    currentFile = file;
+                    detectLanguage(currentFile, languageSelector);
+                    changed = false;
+                    undoManager.discardAllEdits();
+                    updateTitle(frame);
+                    addRecentFile(recentMenu, currentFile, frame, languageSelector, fontSize, wordWrap);
+                    return true;
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(frame, "Could not open dropped file.");
+                    return false;
+                }
+            }
+        });
 
         JScrollPane scroll = new JScrollPane(text);
 
@@ -749,7 +786,11 @@ public class Main {
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new java.awt.event.WindowAdapter() {
             public void windowClosing(java.awt.event.WindowEvent e) {
-                if (confirm(frame)) frame.dispose();
+                // if (confirm(frame)) frame.dispose();
+                if (confirm(frame)) {
+                    saveSettings(fontSize[0], wordWrap);
+                    frame.dispose();
+                }
             }
         });
         updateTitle(frame);
@@ -757,7 +798,7 @@ public class Main {
         frame.setVisible(true);
     }
 
-    static void addRecentFile(JMenu recentMenu, File file, JFrame frame, JComboBox<String> languageSelector) {
+    static void addRecentFile(JMenu recentMenu, File file, JFrame frame, JComboBox<String> languageSelector, int[] fontSize, JCheckBoxMenuItem wordWrap) {
         recentFiles.remove(file);
         recentFiles.add(0, file);
         while (recentFiles.size() > 10) {
@@ -778,7 +819,7 @@ public class Main {
                     changed = false;
                     undoManager.discardAllEdits();
                     updateTitle(frame);
-                    addRecentFile(recentMenu, recentFile, frame, languageSelector);
+                    addRecentFile(recentMenu, recentFile, frame, languageSelector, fontSize, wordWrap);
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(frame, "Could not open file");
                 }
@@ -786,6 +827,7 @@ public class Main {
 
             recentMenu.add(item);
         }
+        saveSettings(fontSize[0], wordWrap);
     }
 
     static void wrapSelection(String before, String after) {
@@ -879,7 +921,7 @@ public class Main {
                 }
                 // if (i > lineArray.length - 1) {
                 //     terminal.append("\n");
-                // }
+                // }Z
             }
 
             String formatted = result.toString();
@@ -1307,7 +1349,9 @@ public class Main {
     static void saveSettings(int fontSize, JCheckBoxMenuItem wordWrap) {
         settings.setProperty("indentSize", String.valueOf(indentSize));
         settings.setProperty("fontSize", String.valueOf(fontSize));
-        settings.setProperty("wordWrap", String.valueOf(wordWrap.isSelected()));
+        if (wordWrap != null) {
+            settings.setProperty("wordWrap", String.valueOf(wordWrap.isSelected()));
+        }
 
         StringBuilder recent = new StringBuilder();
         for (File file : recentFiles) {
