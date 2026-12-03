@@ -179,6 +179,7 @@ public class Main {
     static ArrayList<Object> normalHighlights = new ArrayList<>();
     static ArrayList<File> recentFiles = new ArrayList<>();
     static JLabel wordCount = new JLabel("Words: 0");
+    static JLabel hackatimeTime = new JLabel("Hackatime: Start Coding gng!");
     static Object currentHighlight;
     static int indentSize = 4;
     static final Properties settings = new Properties();
@@ -646,6 +647,7 @@ public class Main {
         frame.setJMenuBar(bar);
         statusPanel.add(status, BorderLayout.WEST); 
         statusPanel.add(characterCount, BorderLayout.CENTER); 
+        statusRight.add(hackatimeTime);
         statusRight.add(preview);
         statusRight.add(wordCount);
         extensions.add(hackatimeSetup);
@@ -810,6 +812,8 @@ public class Main {
         updateTitle(frame);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+        updateHackatime();
+        new Timer(300000, e -> updateHackatime()).start();
         if (getApiKey().isEmpty()) {
             SwingUtilities.invokeLater(() -> setupHackatime(frame));
         }
@@ -971,10 +975,55 @@ public class Main {
 
         try {
             saveApiKey(key);
+            updateHackatime();
             JOptionPane.showMessageDialog(frame, "Hackatime configured successfully!");
         } catch (IOException e) {
             JOptionPane.showMessageDialog(frame, "Could not save Hackatime settings.");
         }
+    }
+
+    static void updateHackatime() {
+        if (getApiKey().isEmpty()) {
+            hackatimeTime.setText("Hackatime: Setup required");
+            return;
+        }
+
+        new SwingWorker<String, Void>() {
+            protected String doInBackground() throws Exception {
+                File cli = new File(
+                    System.getProperty("user.home"),
+                    ".wakatime/wakatime-cli-windows-amd64.exe"
+                );
+
+                if (!cli.exists()) return "CLI not found";
+
+                Process process = new ProcessBuilder(
+                    cli.getAbsolutePath(), "--today"
+                ).redirectErrorStream(true).start();
+
+                StringBuilder output = new StringBuilder();
+
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                    String line;
+
+                    while ((line = reader.readLine()) != null) {
+                        output.append(line);
+                    }
+                }
+
+                int exitCode = process.waitFor();
+
+                return exitCode == 0 ? output.toString() : "Unavailable";
+            }
+
+            protected void done() {
+                try {
+                    hackatimeTime.setText("Hackatime: " + get());
+                } catch (Exception e) {
+                    hackatimeTime.setText("Hackatime: Unavailable");
+                }
+            }
+        }.execute();
     }
 
     static void wrapSelection(String before, String after) {
