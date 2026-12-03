@@ -174,6 +174,7 @@ public class Main {
     static UndoManager undoManager = new UndoManager();
     static JTextField findField = new JTextField(18);
     static JTextField replaceField = new JTextField(18);
+    static JCheckBox matchCase = new JCheckBox("Match Case");
     static JLabel matchCount = new JLabel("0 of 0");
     static ArrayList<Integer> matches = new ArrayList<>();
     static ArrayList<Object> normalHighlights = new ArrayList<>();
@@ -733,6 +734,7 @@ public class Main {
 
         searchPanel.add(findLabel);
         searchPanel.add(findField);
+        searchPanel.add(matchCase);
         searchPanel.add(previous);
         searchPanel.add(next);
         searchPanel.add(matchCount);
@@ -762,6 +764,7 @@ public class Main {
                 updateSearch();
             }
         });
+        matchCase.addActionListener(e -> updateSearch());
         previous.addActionListener(e -> {
             if (!matches.isEmpty()) {
                 int index = matches.indexOf(text.getSelectionStart());
@@ -1431,14 +1434,16 @@ public class Main {
         }
 
         for (int i = 0; i <= content.length() - word.length(); i++) {
-            if (content.regionMatches(true, i, word, 0, word.length())) {
+            if (content.regionMatches(!matchCase.isSelected(), i, word, 0, word.length())) {
                 matches.add(i);
+
                 try {
                     normalHighlights.add(highlighter.addHighlight(i, i + word.length(), normalPainter));
                 } catch (BadLocationException e) {
                     e.printStackTrace();
                 }
-                i += word.length() - 1;
+
+                i = i + word.length() - 1;
             }
         }
 
@@ -1653,11 +1658,11 @@ public class Main {
         int i = 0;
 
         while (i < content.length()) {
-            if (i <= content.length() - word.length()
-                    && content.regionMatches(true, i, word, 0, word.length())) {
+            if (i <= content.length() - word.length() && content.regionMatches(!matchCase.isSelected(), i, word, 0, word.length())) {
                 result.append(replacement);
                 i += word.length();
-            } else {
+            } 
+            else {
                 result.append(content.charAt(i));
                 i++;
             }
