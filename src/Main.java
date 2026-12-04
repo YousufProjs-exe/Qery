@@ -1,6 +1,6 @@
-
 // Qery is a single file build as i can only bundle a single file into a jar and exe [i use Launch4j with .jar]
 import java.awt.datatransfer.DataFlavor;
+import javax.swing.ImageIcon;
 import java.util.List;
 import java.util.Properties;
 import javax.swing.*;
@@ -194,6 +194,8 @@ public class Main {
     public static void main(String args[]) {
         // Menu and all
         JFrame frame = new JFrame("Qery");
+        ImageIcon icon = new ImageIcon("./assets/Qery_logo.png");
+        frame.setIconImage(icon.getImage());
         text.setSelectionColor(Color.ORANGE);
         enableAutoClose();
         JMenuBar bar = new JMenuBar();
