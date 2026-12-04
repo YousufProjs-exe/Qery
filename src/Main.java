@@ -290,6 +290,7 @@ public class Main {
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("ENTER"), "autoIndent");
         frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("F3"), "findNext");
         frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("shift F3"), "findPrevious");
+        frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("alt Z"), "focusMode");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control shift UP"), "moveLineUp");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control shift DOWN"), "moveLineDown");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("control D"), "duplicateLine");
@@ -791,6 +792,22 @@ public class Main {
         searchPanel.add(closeSearch);
         searchPanel.setVisible(false);
         frame.add(searchPanel, BorderLayout.NORTH);
+        boolean[] focusMode = {false};
+
+        frame.getRootPane().getActionMap().put("focusMode", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                focusMode[0] = !focusMode[0];
+            
+                bar.setVisible(!focusMode[0]);
+                markdownToolbar.setVisible(!focusMode[0]);
+                statusPanel.setVisible(!focusMode[0]);
+            
+                frame.revalidate();
+                frame.repaint();
+                text.requestFocusInWindow();
+            }
+        });
 
         replaceLabel.setVisible(false);
         replaceField.setVisible(false);
