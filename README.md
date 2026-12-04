@@ -8,9 +8,9 @@ Qery is a Notes app with basic text editor utilities and tools bundled in Develo
 
 {{ wakatimeDoubleCategoryBar "Languages:" wakatimeData.Languages "Projects:" wakatimeData.Projects 5 }}
 
-https://hackatime.hackclub.com/api/v1/badge/U0BQHKTP8F3/YousufProjs-exe/Qery
+[qery_hackatime](https://hackatime.hackclub.com/api/v1/badge/U0BQHKTP8F3/YousufProjs-exe/Qery)
 
-https://heatmap.shymike.dev/?id=64154&timezone=UTC
+[heatmap](https://heatmap.shymike.dev/?id=64154&timezone=UTC)
 
 ### Features
 
@@ -38,7 +38,7 @@ https://heatmap.shymike.dev/?id=64154&timezone=UTC
 ~ Yousuf 
 
 - Hackatime -> 
-https://github-readme-stats.hackclub.dev/api/wakatime?username=64154&api_domain=hackatime.hackclub.com&theme=transparent&custom_title=Hackatime+Stats&layout=compact&cache_seconds=0&langs_count=8
+[Hackatime Graph](https://github-readme-stats.hackclub.dev/api/wakatime?username=64154&api_domain=hackatime.hackclub.com&theme=transparent&custom_title=Hackatime+Stats&layout=compact&cache_seconds=0&langs_count=8)
 
 - GitHub -> 
-
+[GitHub Graph]()
