@@ -1,19 +1,25 @@
 # Qery 
 
 Qery a Java with Swing based Notes app / Text Editor or more ? 
+[Download Qery](https://yousufprojs-exe.github.io/Qery/releases/)
 
-Qery is a Notes app with basic text editor utilities and tools bundled in Developer focused text editor featuring text formatting, select file type and programming language, web development suppost with a "Go Live" button to preview you code written in an .html file and is currenly being opend in Qery, characters count, live caret positioning (Ln:x & Col:x), words count, EXTENSION store - only Hackatime for this release and pre installed Live Server, and Qery got a Dark & Light themes, Focus mode, "Drag-Drop" to open text files, print, open, create new, Save & Save As, Word Wrap, Find & Replace - with and withour MatchCase, Hackatime live display and working, undo, redo, clear, date, Font Sizing - increase, decrese & reset, "Indent" custom and vary langauage selected, GoTo, Recent(s) with actual history, Exit with shortcuts and formatting - Headings[1-6], Bold, Italic, Strike through, Underline which can be applied using html tags ! 
+![Main](./assets/screenshots/main.png)
+
+Qery is a Notes app with basic text editor utilities and tools bundled in Developer focused text editor featuring text formatting, select file type and programming language, web development suppost with a "Go Live" button to preview you code written in an .html file and is currenly being opend in Qery, characters count, live caret positioning (Ln:x & Col:x), words count, EXTENSION store - only Hackatime for this release and pre installed Live Server, and Qery got a Dark & Light themes, Focus mode, "Drag-Drop" to open text files, print, open, create new, Save & Save As, Word Wrap, Find & Replace - with and withour MatchCase, Hackatime live display and working, undo, redo, clear, date, Font Sizing - increase, decrese & reset, "Indent" custom and vary langauage selected, GoTo, Recent(s) with actual history, Exit with shortcuts and formatting - Headings[1-6], Bold, Italic, Strike through, Underline which can be applied using html tags which disappears when Caret is off the word!! 
+
 Its a single java file build, lightweight and Java based text editor with markdown formatting and built in developer featuer and a extension store. 
 
-##### Hackatime 
 
-{{ wakatimeDoubleCategoryBar "Languages:" wakatimeData.Languages "Projects:" wakatimeData.Projects 5 }}
+### Hackatime 
 
 ![qery_hackatime](https://hackatime.hackclub.com/api/v1/badge/U0BQHKTP8F3/YousufProjs-exe/Qery)
 
 ![heatmap](https://heatmap.shymike.dev/?id=64154&timezone=UTC)
 
-### Features
+{{ wakatimeDoubleCategoryBar "Languages:" wakatimeData.Languages "Projects:" wakatimeData.Projects 5 }}
+
+
+### Features 
 
 ### Markdown Formatting:
 - Qery currently features - **BOLD**, *italic*, underline, ~~StrikeThrough~~ & Headings[1-6]  using html tags `([<b>], [<i>], [<s>], [<u>], [<h>])`
@@ -37,6 +43,7 @@ Its a single java file build, lightweight and Java based text editor with markdo
 ### Extensions: 
 - Hackatime - Built in hackatime and auto detects the API and if didnt asks using a input field and can be changed in Extensions -> Hackatime. uses Wakatime CLI so. 
 - Live HTML Previewer - Instantly launches and previews your current .html file inside your default web browser (Go Live button). 
+
 
 ## Shortcuts 
 
@@ -81,8 +88,47 @@ Its a single java file build, lightweight and Java based text editor with markdo
 - `Alt - L` - EasterEgg 
 - `Alt - Z` - **Lockin MODE !!!!**
 
+
 ## Screenshots 
 
+### MarkDown Formatting:
+![Formattings](./assets/screenshots)
+
+### Themes: 
+- LIGHT -> 
+![Light Mode](./assets/screenshots)
+
+- DARK -> 
+![Dark Mode](./assets/screenshots)
+
+### Find, Replace, & GoTo: 
+- Find & Replace -> 
+![Find & Replace](./assets/screenshots)
+
+- GoTo Line -> 
+![GoTo](./assets/screenshots)
+
+### Focus Mode: 
+![Focus Mode](./assets/screenshots)
+
+### Easter Egg: 
+![](./assets/screenshots)
+
+### File Management: 
+- Print -> 
+![Print](./assets/screenshots)
+
+- Open -> 
+![Open](./assets/screenshots)
+
+- Unsaved Warning -> 
+![Warning](./assets/screenshots)
+
+### Drag - Drop to Open: 
+![Drag-Drop](./assets/screenshots)
+
+
+## Journey 
 
 
 ## Development
@@ -102,12 +148,14 @@ javac Main.java
 java Main 
 ```
 
+
 ## Stack 
 
 - Java - Core 
 - Swing - Frame 
 - Hackatime - Record the progress 
 - GitHub - version management
+
 
 ## Developed By 
 
@@ -118,3 +166,7 @@ java Main
 
 - GitHub -> 
 ![GitHub Graph](https://vercel.app)(https://github.com/ashutosh00710/github-readme-activity-graph)
+
+
+## AI Contribution !? 
+
