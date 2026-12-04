@@ -16,7 +16,7 @@ Its a single java file build, lightweight and Java based text editor with markdo
 ### Features
 
 ### Markdown Formatting:
-- Qery currently features - **BOLD**, *italic*, underline, ~~StrikeThrough~~ & Headings[1-6]  using html tags ([<b>], [<i>], [<s>], [<u>], [<h>])
+- Qery currently features - **BOLD**, *italic*, underline, ~~StrikeThrough~~ & Headings[1-6]  using html tags `([<b>], [<i>], [<s>], [<u>], [<h>])`
 - ToolBar with quick formatting buttons, dedicated with each type and headings with a drop down menu. 
 - Auto Closing and Opening - automatically closes an opening and opens a closing ((), [], {}, "", '') braces and Quotes.
 - Auto Indent & Smart List - Automatically preserves indentation or continues Markdown list (- , * , + ) to the next line.
