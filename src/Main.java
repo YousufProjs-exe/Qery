@@ -236,7 +236,7 @@ public class Main {
 
         JPanel statusPanel = new JPanel(new BorderLayout());
         JPanel statusLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        JPanel statusRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 9, 0));
+        JPanel statusRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
         JPanel editorPanel = new JPanel(new BorderLayout());
 
         JLabel findLabel = new JLabel("Find:");
@@ -256,6 +256,19 @@ public class Main {
         JButton closeSearch = new JButton("X");
         JCheckBoxMenuItem wordWrap = new JCheckBoxMenuItem("Word Wrap");
         JCheckBoxMenuItem darkModeItem = new JCheckBoxMenuItem("Dark Mode");
+
+        markdownToolbar.setLayout(new FlowLayout(FlowLayout.CENTER, 12, 6));
+
+        headingDropdown.setPreferredSize(new Dimension(90, 28));
+        list.setPreferredSize(new Dimension(48, 28));
+
+        bold.setPreferredSize(new Dimension(30, 28));
+        italic.setPreferredSize(new Dimension(30, 28));
+        strike.setPreferredSize(new Dimension(30, 28));
+        underline.setPreferredSize(new Dimension(30, 28));
+
+        headingDropdown.setFont(new Font("Arial", Font.PLAIN, 12));
+        list.setFont(new Font("Arial", Font.PLAIN, 12));
 
         // Shortcuts
         languageSelector.setSelectedItem("Plain Text");
@@ -674,7 +687,8 @@ public class Main {
         statusLeft.add(status);
         statusLeft.add(characterCount);
         statusPanel.add(statusLeft, BorderLayout.WEST);
-        preview.setPreferredSize(new Dimension(82, 26));
+        preview.setPreferredSize(new Dimension(90, 29));
+        preview.setMargin(new Insets(4, 10, 4, 10));
         statusRight.add(hackatimeTime);
         statusRight.add(preview);
         statusRight.add(languageSelector);
