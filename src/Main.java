@@ -1,6 +1,5 @@
 // Qery is a single file build as i can only bundle a single file into a jar and exe [i use Launch4j with .jar]
 import java.awt.datatransfer.DataFlavor;
-import javax.swing.ImageIcon;
 import java.util.List;
 import java.util.Properties;
 import javax.swing.*;
@@ -260,15 +259,12 @@ public class Main {
         JCheckBoxMenuItem darkModeItem = new JCheckBoxMenuItem("Dark Mode");
 
         markdownToolbar.setLayout(new FlowLayout(FlowLayout.CENTER, 12, 6));
-
         headingDropdown.setPreferredSize(new Dimension(90, 28));
         list.setPreferredSize(new Dimension(48, 28));
-
         bold.setPreferredSize(new Dimension(30, 28));
         italic.setPreferredSize(new Dimension(30, 28));
         strike.setPreferredSize(new Dimension(30, 28));
         underline.setPreferredSize(new Dimension(30, 28));
-
         headingDropdown.setFont(new Font("Arial", Font.PLAIN, 12));
         list.setFont(new Font("Arial", Font.PLAIN, 12));
 
@@ -288,6 +284,7 @@ public class Main {
         decreaseFont.setAccelerator(KeyStroke.getKeyStroke("ctrl -"));
         resetFont.setAccelerator(KeyStroke.getKeyStroke("ctrl 0"));
         exit.setAccelerator(KeyStroke.getKeyStroke("ctrl Q"));
+        frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("alt L"), "logoReveal");
         text.getInputMap().put(KeyStroke.getKeyStroke("F5"), "insertDateTime");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("shift ENTER"), "newLine");
         text.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("ENTER"), "autoIndent");
@@ -419,6 +416,12 @@ public class Main {
         text.getActionMap().put("toggleComment", new AbstractAction() {
             public void actionPerformed(ActionEvent e) {
                 toggleComment(languageSelector);
+            }
+        });
+        frame.getRootPane().getActionMap().put("logoReveal", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                showLogoReveal(frame, icon);
             }
         });
         text.getActionMap().put("duplicateLine", new AbstractAction() {
@@ -1818,5 +1821,76 @@ public class Main {
                 applyThemeToComponent(child, background, panel, foreground, button, border);
             }
         }
+    }
+    static void showLogoReveal(JFrame frame, ImageIcon icon) {
+        JDialog dialog = new JDialog(frame, "Qery Logo Reveal", false);
+        dialog.setSize(360, 390);
+        dialog.setLocationRelativeTo(frame);
+        dialog.setResizable(false);
+
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(new Color(30, 30, 30));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        double[] angle = {0};
+
+        JPanel logoPanel = new JPanel() {
+            {
+                setOpaque(false);
+            }
+        
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+            
+                Graphics2D g2 = (Graphics2D) g.create();
+            
+                g2.setRenderingHint(
+                        RenderingHints.KEY_INTERPOLATION,
+                        RenderingHints.VALUE_INTERPOLATION_BICUBIC
+                );
+            
+                int size = 180;
+                int x = (getWidth() - size) / 2;
+                int y = (getHeight() - size) / 2;
+            
+                g2.rotate(angle[0], getWidth() / 2.0, getHeight() / 2.0);
+                g2.drawImage(icon.getImage(), x, y, size, size, this);
+            
+                g2.dispose();
+            }
+        };
+
+        JLabel title = new JLabel("Q E R Y", SwingConstants.CENTER);
+        title.setForeground(Color.WHITE);
+        title.setFont(new Font("Arial", Font.BOLD, 25));
+
+        JLabel subtitle = new JLabel("Made with curiosity.", SwingConstants.CENTER);
+        subtitle.setForeground(Color.GRAY);
+        subtitle.setFont(new Font("Arial", Font.PLAIN, 13));
+
+        panel.add(logoPanel, BorderLayout.CENTER);
+
+        JPanel textPanel = new JPanel(new GridLayout(2, 1, 0, 5));
+        textPanel.setOpaque(false);
+        textPanel.add(title);
+        textPanel.add(subtitle);
+
+        panel.add(textPanel, BorderLayout.SOUTH);
+
+        Timer animation = new Timer(16, e -> {
+            angle[0] += 0.025;
+            logoPanel.repaint();
+        });
+
+        dialog.addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowClosed(java.awt.event.WindowEvent e) {
+                animation.stop();
+            }
+        });
+
+        dialog.setContentPane(panel);
+        dialog.setVisible(true);
+        animation.start();
     }
 }
