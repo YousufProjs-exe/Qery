@@ -186,7 +186,7 @@ public class Main {
     static Object currentHighlight;
     static int indentSize = 4;
     static final Properties settings = new Properties();
-    static boolean darkMode = false;
+    static boolean darkMode = true;
     static final File settingsFile = new File(System.getProperty("user.home"), ".qery.properties");
     static Highlighter.HighlightPainter normalPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.YELLOW);
     static Highlighter.HighlightPainter selectedPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.ORANGE);
@@ -225,7 +225,8 @@ public class Main {
         JMenuItem hackatimeSetup = new JMenuItem("Hackatime Settings");
 
         JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JPanel markdownToolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JPanel markdownToolbar = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 4));
+
         JComboBox<String> headingDropdown = new JComboBox<>(new String[]{"Normal", "H1", "H2", "H3", "H4", "H5", "H6"});
         JButton list = new JButton("List");
         JButton bold = new JButton("\uD835\uDC01");
@@ -234,12 +235,14 @@ public class Main {
         JButton underline = new JButton("U");
 
         JPanel statusPanel = new JPanel(new BorderLayout());
-        JPanel statusRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
+        JPanel statusLeft = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        JPanel statusRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 9, 0));
         JPanel editorPanel = new JPanel(new BorderLayout());
+
         JLabel findLabel = new JLabel("Find:");
         JLabel replaceLabel = new JLabel("Replace:");
         JLabel status = new JLabel("Ln 1, Col 1");
-        JLabel characterCount = new JLabel("    Characters: 0");
+        JLabel characterCount = new JLabel("Characters: 0");
         JComboBox<String> languageSelector = new JComboBox<>(new String[] {
             "Auto Detect", "Plain Text", "Markdown List", "HTML", "CSS",
             "JavaScript", "JAVA", "Python", "C", "C++", "C#", "RUST"
@@ -645,9 +648,13 @@ public class Main {
         view.add(darkModeItem);
         view.add(setIndentSize);
 
-        bar.add(file);  
+        bar.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
+        bar.add(file);
+        bar.add(Box.createHorizontalStrut(6));
         bar.add(edit);
+        bar.add(Box.createHorizontalStrut(6));
         bar.add(view);
+        bar.add(Box.createHorizontalGlue());
         bar.add(extensions);
 
         markdownToolbar.add(headingDropdown);   
@@ -659,13 +666,20 @@ public class Main {
 
         // loadSettings(fontSize, wordWrap);
         frame.setJMenuBar(bar);
-        statusPanel.add(status, BorderLayout.WEST); 
-        statusPanel.add(characterCount, BorderLayout.CENTER); 
+        markdownToolbar.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
+        statusPanel.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+        statusLeft.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 0));
+        statusRight.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 0));
+        statusLeft.add(wordCount);
+        statusLeft.add(status);
+        statusLeft.add(characterCount);
+        statusPanel.add(statusLeft, BorderLayout.WEST);
+        preview.setPreferredSize(new Dimension(82, 26));
         statusRight.add(hackatimeTime);
         statusRight.add(preview);
-        statusRight.add(wordCount);
-        extensions.add(hackatimeSetup);
         statusRight.add(languageSelector);
+
+        extensions.add(hackatimeSetup);
         statusPanel.add(statusRight, BorderLayout.EAST);
         frame.add(statusPanel, BorderLayout.SOUTH);
         text.setMargin(new Insets(0, 5, 0, 0));
@@ -1320,7 +1334,7 @@ public class Main {
 
         try (FileInputStream input = new FileInputStream(settingsFile)) {
             settings.load(input);
-            darkMode = Boolean.parseBoolean(settings.getProperty("darkMode", "false"));
+            darkMode = Boolean.parseBoolean(settings.getProperty("darkMode", "true"));
 
             indentSize = Integer.parseInt(settings.getProperty("indentSize", "4"));
             fontSize[0] = Integer.parseInt(
