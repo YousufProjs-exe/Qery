@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<launch4jConfig>
+  <dontWrapJar>false</dontWrapJar>
+  <headerType>gui</headerType>
+  <jar>C:\Users\Yousuf\Desktop\Projects\Qery\Qery.jar</jar>
+  <outfile>Qery.exe</outfile>
+  <errTitle></errTitle>
+  <cmdLine></cmdLine>
+  <chdir>.</chdir>
+  <priority>normal</priority>
+  <downloadUrl></downloadUrl>
+  <supportUrl></supportUrl>
+  <stayAlive>false</stayAlive>
+  <restartOnCrash>true</restartOnCrash>
+  <manifest></manifest>
+  <icon>C:\Users\Yousuf\Desktop\Projects\Qery\assets\Qery.ico</icon>
+  <jre>
+    <path>%JAVA_HOME%;%PATH%</path>
+    <requiresJdk>false</requiresJdk>
+    <requires64Bit>false</requires64Bit>
+    <minVersion>17</minVersion>
+    <maxVersion></maxVersion>
+  </jre>
+  <messages>
+    <startupErr>An error occurred while starting the application. Yo try agn or mail me ( Yousuf )</startupErr>
+    <jreNotFoundErr>This application requires a Java Runtime Environment. hmm not having a &gt;JDK17 in this economy !?</jreNotFoundErr>
+    <jreVersionErr>This application requires a Java Runtime Environment. hmm not having a &gt;JDK17 in this economy !?</jreVersionErr>
+    <launcherErr>Yo wht did you get here ? ~Yousuf </launcherErr>
+    <instanceAlreadyExistsMsg>An application instance is already running. aww You love Qery thiss much !</instanceAlreadyExistsMsg>
+  </messages>
+</launch4jConfig>
