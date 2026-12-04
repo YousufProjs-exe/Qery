@@ -16,10 +16,10 @@ Its a single java file build, lightweight and Java based text editor with markdo
 ### Features
 
 ### Markdown Formatting:
-- Qery currently features - **BOLD**, *italic*, underline, ~~StrikeThrough~~ & Headings[1-6]  using html tags {[<b>], [<i>], [<s>], [<u>], [<h>]} 
+- Qery currently features - **BOLD**, *italic*, underline, ~~StrikeThrough~~ & Headings[1-6]  using html tags ([<b>], [<i>], [<s>], [<u>], [<h>])
 - ToolBar with quick formatting buttons, dedicated with each type and headings with a drop down menu. 
 - Auto Closing and Opening - automatically closes an opening and opens a closing ((), [], {}, "", '') braces and Quotes.
-- Auto Indent & Smart List- Automatically preserves indentation or continues Markdown list (- , * , + ) to the next line.
+- Auto Indent & Smart List - Automatically preserves indentation or continues Markdown list (- , * , + ) to the next line.
 - Line Manipulation - Move lines up and down (Ctrl + Shift + Up/Down), duplicate lines (Ctrl + D), and select entire lines (Ctrl + L) instantly.
 - COmments - Instant Comment a line or more using shortscut(`ctrl + /`) according the language selected!
 - Custom Indentation - resize the indentation urself.
@@ -117,4 +117,4 @@ java Main
 ![Hackatime Graph](https://github-readme-stats.hackclub.dev/api/wakatime?username=64154&api_domain=hackatime.hackclub.com&theme=transparent&custom_title=Hackatime+Stats&layout=compact&cache_seconds=0&langs_count=8)
 
 - GitHub -> 
-![GitHub Graph]()
+![GitHub Graph](https://vercel.app)(https://github.com/ashutosh00710/github-readme-activity-graph)
