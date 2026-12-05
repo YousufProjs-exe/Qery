@@ -186,4 +186,5 @@ The Dubugging, Understandding Errors, Exploring possible solutions and implement
 Particularly -> 
 - Helped me change Qery Tools Bar UI, 
 - Helped me adding Hackatime when i wasnt clearly understanding the guide. 
-- Helped me tech the implementation of Drag Drop logic. 
+- Helped me tech the implementation of Drag Drop logic. and 
+- helped implement the Logo easteregg. 
