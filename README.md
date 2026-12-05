@@ -7,6 +7,9 @@ Qery a Java with Swing based Notes app / Text Editor or more ?
 
 Qery is a Notes app with basic text editor utilities and tools bundled in Developer focused text editor featuring text formatting, select file type and programming language, web development suppost with a "Go Live" button to preview you code written in an .html file and is currenly being opend in Qery, characters count, live caret positioning (Ln:x & Col:x), words count, EXTENSION store - only Hackatime for this release and pre installed Live Server, and Qery got a Dark & Light themes, Focus mode, "Drag-Drop" to open text files, print, open, create new, Save & Save As, Word Wrap, Find & Replace - with and withour MatchCase, Hackatime live display and working, undo, redo, clear, date, Font Sizing - increase, decrese & reset, "Indent" custom and vary langauage selected, GoTo, Recent(s) with actual history, Exit with shortcuts and formatting - Headings[1-6], Bold, Italic, Strike through, Underline which can be applied using html tags which disappears when Caret is off the word!! 
 
+Lightweight ofc like pros of single Java file built -> 
+![TaskManager](./assets/screenshots/lightweight.png)
+
 Its a single java file build, lightweight and Java based text editor with markdown formatting and built in developer featuer and a extension store. 
 
 
@@ -86,46 +89,49 @@ Its a single java file build, lightweight and Java based text editor with markdo
 
 ### COOL:
 - `Alt - L` - EasterEgg 
-- `Alt - Z` - **Lockin MODE !!!!**
+- `Alt - Z` - Focus Mode to **Lockin !!**
 
 
 ## Screenshots 
 
+### "GO LIVE":
+![GoLive](./assets//screenshots/golive.png)
+
 ### MarkDown Formatting:
-![Formattings](./assets/screenshots)
+![Formattings](./assets/screenshots/formatting.png)
 
 ### Themes: 
 - LIGHT -> 
-![Light Mode](./assets/screenshots)
+![Light Mode](./assets/screenshots/light.png)
 
 - DARK -> 
-![Dark Mode](./assets/screenshots)
+![Dark Mode](./assets/screenshots/dark.png)
 
 ### Find, Replace, & GoTo: 
 - Find & Replace -> 
-![Find & Replace](./assets/screenshots)
+![Find & Replace](./assets/screenshots/findreplace.png)
 
 - GoTo Line -> 
-![GoTo](./assets/screenshots)
+![GoTo](./assets/screenshots/goto.png)
 
 ### Focus Mode: 
-![Focus Mode](./assets/screenshots)
+![Focus Mode](./assets/screenshots/focusmode.png)
 
 ### Easter Egg: 
-![](./assets/screenshots)
+![Logo](./assets/screenshots/easteregg.png)
 
 ### File Management: 
 - Print -> 
-![Print](./assets/screenshots)
+![Print](./assets/screenshots/print.png)
 
 - Open -> 
-![Open](./assets/screenshots)
+![Open](./assets/screenshots/open.png)
 
 - Unsaved Warning -> 
-![Warning](./assets/screenshots)
+![Warning](./assets/screenshots/warning.png)
 
 ### Drag - Drop to Open: 
-![Drag-Drop](./assets/screenshots)
+![Drag-Drop](./assets/screenshots/dragdrop.png)
 
 
 ## Journey 
