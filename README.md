@@ -130,6 +130,16 @@ Its a single java file build, lightweight and Java based text editor with markdo
 
 ## Journey 
 
+I wanted to build a text editor, a notes app, an IDE, a code Editor where the focused project of an IDE is ther [YSH Studio](https://github.com/YousufProjs-exe/YSH-Studio) which is in development 
+so I built Qery - An Application cappable and featuring A Text Editor, A Notes App, A Code Editor in a single JAVA with Swing built formatting and developer basic tools and utiities bundled open source software - QERY 
+
+I learned Swing better with Qery, new functions like drag and drop etc on my own !! 
+
+The Process was very smooth but NOT the Swing lackaing the Markdown Formatting rendering on its JPane as it was not an JArea 
+so I somehow passed it with a bit of halucinating AI and some crazy YT videos and "Google Searches" where Google Search was the MVP solving it. ! 
+
+The Commits explains the Building Journey very well - so if you are interested, you can check it out.
+
 
 ## Development
 
@@ -170,3 +180,10 @@ java Main
 
 ## AI Contribution !? 
 
+I used AI for first understanding why wasnt the Markdown Formatting working in Qery and found out its because - JArea and JPane 
+So I used AI to first actually tell me why it was broken and what could be solution ? 
+The Dubugging, Understandding Errors, Exploring possible solutions and implementations. 
+Particularly -> 
+- Helped me change Qery Tools Bar UI, 
+- Helped me adding Hackatime when i wasnt clearly understanding the guide. 
+- Helped me tech the implementation of Drag Drop logic. 
