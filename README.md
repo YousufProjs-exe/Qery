@@ -19,8 +19,6 @@ Its a single java file build, lightweight and Java based text editor with markdo
 
 ![heatmap](https://heatmap.shymike.dev/?id=64154&timezone=UTC)
 
-{{ wakatimeDoubleCategoryBar "Languages:" wakatimeData.Languages "Projects:" wakatimeData.Projects 5 }}
-
 
 ### Features 
 
@@ -181,7 +179,7 @@ java Main
 ![Hackatime Graph](https://github-readme-stats.hackclub.dev/api/wakatime?username=64154&api_domain=hackatime.hackclub.com&theme=transparent&custom_title=Hackatime+Stats&layout=compact&cache_seconds=0&langs_count=8)
 
 - GitHub -> 
-[![GitHub Graph](https://github-readme-activity-graph.vercel.app/graph?username=YousufProjs-exe&theme=github-compact)](https://github.com/ashutosh00710/github-readme-activity-graph)
+[![GitHub Graph](https://ghchart.rshah.org/YousufProjs-exe)](https://github.com/YousufProjs-exe)
 
 
 ## AI Contribution !? 
