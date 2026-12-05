@@ -139,7 +139,7 @@ so I built Qery - An Application cappable and featuring A Text Editor, A Notes A
 
 I learned Swing better with Qery, new functions like drag and drop etc on my own !! 
 
-The Process was very smooth but NOT the Swing lackaing the Markdown Formatting rendering on its JPane as it was not an JArea 
+The Process was very smooth but NOT the Swing lackaing the Markdown Formatting rendering on its JPane as it was not an JTextArea 
 so I somehow passed it with a bit of halucinating AI and some crazy YT videos and "Google Searches" where Google Search was the MVP solving it. ! 
 
 The Commits explains the Building Journey very well - so if you are interested, you can check it out.
@@ -149,12 +149,13 @@ The Commits explains the Building Journey very well - so if you are interested, 
 
 1. Clone the source code to your device
 ```sh
-git clone Qery Repository](https://github.com/YousufProjs-exe/Qery) && cd Qery/src
+git clone https://github.com/YousufProjs-exe/Qery.git
+cd Qery
 ```
 
 2. Compile the JAVA source file 
 ```sh
-javac Main.java 
+javac -d out src/Main.java
 ```
 
 3. Run the Qery 
@@ -176,7 +177,8 @@ java Main
 ~ Yousuf 
 
 - Hackatime -> 
-![Hackatime Graph](https://github-readme-stats.hackclub.dev/api/wakatime?username=64154&api_domain=hackatime.hackclub.com&theme=transparent&custom_title=Hackatime+Stats&layout=compact&cache_seconds=0&langs_count=8)
+![Hackatime Graph](https://github-readme-stats.hackclub.dev/api/wakatime?username=64154&api_domain=hackatime.hackclub.com&theme=ambient_gradient&custom_title=Hackatime+Stats&layout=compact&cache_seconds=0&langs_count=8)
+
 
 - GitHub -> 
 [![GitHub Graph](https://ghchart.rshah.org/YousufProjs-exe)](https://github.com/YousufProjs-exe)
@@ -184,7 +186,7 @@ java Main
 
 ## AI Contribution !? 
 
-I used AI for first understanding why wasnt the Markdown Formatting working in Qery and found out its because - JArea and JPane 
+I used AI for first understanding why wasnt the Markdown Formatting working in Qery and found out its because - JTextArea and JPane 
 So I used AI to first actually tell me why it was broken and what could be solution ? 
 The Dubugging, Understandding Errors, Exploring possible solutions and implementations. 
 Particularly -> 
