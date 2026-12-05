@@ -147,6 +147,16 @@ The Commits explains the Building Journey very well - so if you are interested, 
 
 ## Development
 
+-> Project [Package](https://github.com/YousufProjs-exe/Qery/Package/)  is also available contains 
+- Main.java 
+- Qery.exe 
+- Qer.jar 
+- Qer.xml 
+and the needed assests. 
+
+-> Zip and Qery.exe [@](https://github.com/Yousufprojs-exe/Qery/releases/) 
+
+
 1. Clone the source code to your device
 ```sh
 git clone https://github.com/YousufProjs-exe/Qery.git
